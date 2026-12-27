@@ -918,6 +918,12 @@ class HealthStore private constructor(context: Context) : SQLiteOpenHelper(conte
         null,
     ).use { c -> c.map(::readWorkout) }
 
+    /** Every workout that overlaps [from, to), newest first. */
+    fun workoutsBetween(from: Long, to: Long): List<Workout> = readableDatabase.rawQuery(
+        "SELECT $WORKOUT_COLUMNS FROM workouts WHERE end_ts > ? AND start < ? ORDER BY start DESC",
+        arrayOf(from.toString(), to.toString()),
+    ).use { c -> c.map(::readWorkout) }
+
     fun workout(start: Long): Workout? = readableDatabase.rawQuery(
         "SELECT $WORKOUT_COLUMNS FROM workouts WHERE start = ?",
         arrayOf(start.toString()),
