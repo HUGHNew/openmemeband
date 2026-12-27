@@ -54,6 +54,8 @@ class ActivitySyncer(
 
     @Volatile
     private var job: Job? = null
+
+    @Volatile
     private var lastAuto = 0L
     private val ingest = HealthIngest(store)
 
@@ -232,9 +234,8 @@ class ActivitySyncer(
     private suspend fun run(background: Boolean) {
         while (inbox.tryReceive().isSuccess) Unit
         _status.update { it.copy(running = true, step = "Listing files", done = 0, total = 0) }
-        var stored = 0
+        val progress = SyncProgress()
         var notified = false
-        var result = "Nothing new"
         try {
             val ids = LinkedHashSet<ActivityFileId>()
             for (today in listOf(true, false)) {
@@ -245,26 +246,37 @@ class ActivitySyncer(
                     LogBook.w("Activity: no ${if (today) "today" else "earlier"} list from the band")
                     continue
                 }
+                progress.lists++
                 LogBook.i("Activity: ${if (today) "today" else "earlier"} list: ${list.size} files ${list.joinToString { "${it.kind.label} v${it.version}" }}")
                 ids += list.filter { it.type != 0 || it.subtype != SUBTYPE_PROFILE }
             }
             val queue = ids.sortedWith(FETCH_ORDER)
+            progress.queued = queue.size
             _status.update { it.copy(step = "Fetching", total = queue.size) }
             for ((i, id) in queue.withIndex()) {
-                stored += fetch(id)
+                progress.stored += fetch(id)
                 _status.update { it.copy(done = i + 1) }
             }
-            if (stored > 0) store.notifyChanged()
+            if (progress.stored > 0) store.notifyChanged()
             notified = true
-            result = if (queue.isEmpty()) "Nothing new" else "$stored of ${queue.size} files"
-            LogBook.i("Activity: sync done, $result")
-            runCatching { afterSync(stored) }.onFailure { LogBook.w("After-sync step failed", it) }
+            // Without the link the last requests went nowhere.
+            progress.finished = connection.isReady
+            LogBook.i("Activity: sync done, ${progress.result}")
+            runCatching { afterSync(progress.stored) }.onFailure { LogBook.w("After-sync step failed", it) }
         } finally {
             // Cut short (the link dropped, or an error): what was stored before that still has to show.
-            if (!notified && stored > 0) store.notifyChanged()
-            val now = System.currentTimeMillis()
-            prefs.edit().putLong("last", now).putString("result", result).apply()
-            _status.update { it.copy(running = false, step = null, lastSyncMillis = now, lastResult = result) }
+            if (!notified && progress.stored > 0) store.notifyChanged()
+            val result = progress.result
+            if (progress.complete) {
+                val now = System.currentTimeMillis()
+                prefs.edit { putLong("last", now).putString("result", result) }
+                _status.update { it.copy(running = false, step = null, lastSyncMillis = now, lastResult = result) }
+            } else {
+                // It doesn't count as a sync, so the next one needn't wait.
+                lastAuto = 0L
+                prefs.edit { putString("result", result) }
+                _status.update { it.copy(running = false, step = null, lastResult = result) }
+            }
         }
     }
 
