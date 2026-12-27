@@ -996,8 +996,12 @@ class HealthStore private constructor(context: Context) : SQLiteOpenHelper(conte
         if (route(workout).isNotEmpty()) markPhoneGps(workout)
     }
 
+    /** Marks the workout's route as the phone's, if the phone recorded one: the band may have its own GPS. */
     fun markPhoneGps(start: Long) {
-        writableDatabase.execSQL("UPDATE workouts SET phone_gps = 1 WHERE start = ?", arrayOf(start))
+        writableDatabase.execSQL(
+            "UPDATE workouts SET phone_gps = 1 WHERE start = ? AND EXISTS (SELECT 1 FROM route WHERE workout = workouts.start AND source = 1)",
+            arrayOf(start),
+        )
     }
 
     fun clearDerived() = tx { db ->
