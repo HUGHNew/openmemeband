@@ -7,6 +7,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -86,6 +87,8 @@ import club.touchtech.openmemeband.ui.settings.findActivity
 import club.touchtech.openmemeband.ui.setup.SetupViewModel
 import club.touchtech.openmemeband.ui.theme.Omb
 import kotlin.math.roundToInt
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 @Composable
@@ -500,7 +503,7 @@ internal fun JobCard(job: FileJob, fileName: String?, onClear: () -> Unit) {
     val clear by rememberUpdatedState(onClear)
     LaunchedEffect(job) {
         if (!timed) return@LaunchedEffect
-        if (remaining > 0) left.animateTo(0f, tween(remaining.toInt(), easing = LinearEasing))
+        if (remaining > 0) drain(left, remaining)
         clear()
     }
     // Ran out while you were elsewhere: it's going, so don't flash it.
@@ -549,6 +552,16 @@ internal fun JobCard(job: FileJob, fileName: String?, onClear: () -> Unit) {
         }
         if (job is FileJob.Working) ProgressBar(job.progress, c.primary, c.surface)
     }
+}
+
+/**
+ * Drains [left] to 0 and returns after [ms]. The wait is its own delay: the system's animation
+ * speed scales the animation, and with animations off it ends on its first frame.
+ */
+internal suspend fun drain(left: Animatable<Float, AnimationVector1D>, ms: Long) = coroutineScope {
+    val bar = launch { left.animateTo(0f, tween(ms.toInt(), easing = LinearEasing)) }
+    delay(ms)
+    bar.cancel()
 }
 
 private const val DONE_SHOWN_MS = 6_000L
