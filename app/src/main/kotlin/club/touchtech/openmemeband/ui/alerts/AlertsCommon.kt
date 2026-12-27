@@ -44,6 +44,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -305,10 +307,18 @@ class PermissionFlow {
     fun ask(perm: Perm) {
         showing = perm
     }
+
+    companion object {
+        /** Keeps [pending] across a rotation: the system prompt's answer goes to the new activity. */
+        val Saver: Saver<PermissionFlow, Perm> = Saver(
+            save = { it.pending },
+            restore = { asked -> PermissionFlow().apply { pending = asked } },
+        )
+    }
 }
 
 @Composable
-fun rememberPermissionFlow(): PermissionFlow = remember { PermissionFlow() }
+fun rememberPermissionFlow(): PermissionFlow = rememberSaveable(saver = PermissionFlow.Saver) { PermissionFlow() }
 
 /**
  * Shows the open permission sheet and, on Allow, the system prompt or settings page.
