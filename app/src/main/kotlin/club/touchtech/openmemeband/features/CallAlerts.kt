@@ -334,6 +334,8 @@ class CallAlerts(
     private fun silenceRinger() {
         if (!tracker.ringing || mutedVolume != null) return
         val audio = context.getSystemService(AudioManager::class.java)
+        // On vibrate or silent there's no ringtone to mute, and unmuting afterwards would turn the ringer back on.
+        if (audio.ringerMode != AudioManager.RINGER_MODE_NORMAL) return LogBook.i("Mute from the band: the phone's ringer is already off")
         runCatching {
             mutedVolume = audio.getStreamVolume(AudioManager.STREAM_RING)
             audio.adjustStreamVolume(AudioManager.STREAM_RING, AudioManager.ADJUST_MUTE, 0)
