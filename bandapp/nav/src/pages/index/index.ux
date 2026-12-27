@@ -451,7 +451,8 @@ function splitDistance(d) {
 
 // Close to the turn: the plate and distance light up.
 function isClose(value, unit) {
-  const n = parseFloat(String(value).replace(',', '.'))
+  // "1,000 ft" and "1.200 m" group thousands; "45,5 m" has a decimal comma.
+  const n = parseFloat(String(value).replace(/[.,](?=\d{3}(\D|$))/g, '').replace(',', '.'))
   if (isNaN(n)) return false
   const u = String(unit).toLowerCase()
   if (u === 'm') return n <= 50
