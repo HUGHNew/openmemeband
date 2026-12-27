@@ -289,6 +289,33 @@ class DailyTotalsTest {
     }
 
     @Test
+    fun aResetWhoseSummaryLacksACounterBanksItsTotalOnce() {
+        val before = DailyTotals.SummaryCounters(steps = 1_000, activeKcal = 100, stepsBand = 1_000, kcalBand = 100)
+        val noKcal = DailyTotals.mergeSummary(before, newSteps = 20, newKcal = null)
+        assertTrue(noKcal.reset)
+        assertEquals(100, noKcal.activeKcal)
+        val kcalBack = DailyTotals.mergeSummary(noKcal.stored(), newSteps = 30, newKcal = 5)
+        assertFalse(kcalBack.reset)
+        assertEquals(1_030, kcalBack.steps)
+        assertEquals(105, kcalBack.activeKcal)
+
+        val noSteps = DailyTotals.mergeSummary(before, newSteps = null, newKcal = 5)
+        assertTrue(noSteps.reset)
+        val stepsBack = DailyTotals.mergeSummary(noSteps.stored(), newSteps = 30, newKcal = 6)
+        assertEquals(1_030, stepsBack.steps)
+        assertEquals(106, stepsBack.activeKcal)
+    }
+
+    @Test
+    fun liveStepsAfterAResetWithoutStepsAreAddedOnce() {
+        val before = DailyTotals.SummaryCounters(steps = 5_000, activeKcal = 420, stepsBand = 5_000, kcalBand = 420)
+        val noSteps = DailyTotals.mergeSummary(before, newSteps = null, newKcal = 15)
+        val resolved = DailyTotals.resolve(minuteSteps = 5_000, minuteKcal = 450, minuteKcalFloor = 300, summary = noSteps.stored())
+        val live = resolved.withLive(RealtimeStats(steps = 200, calories = 15, heartRate = null, standingHours = null))
+        assertEquals(5_200, live.steps)
+    }
+
+    @Test
     fun realResetSurvivesASummaryThatArrivesBeforeItsMinutes() {
         // Morning 1,500 steps / 96 kcal, then a genuine reset (200 / 15).
         val morning = DailyTotals.SummaryCounters(steps = 1_500, activeKcal = 96, stepsBand = 1_500, kcalBand = 96)
