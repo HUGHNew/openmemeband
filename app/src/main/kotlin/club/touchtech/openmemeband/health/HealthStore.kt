@@ -738,7 +738,10 @@ class HealthStore private constructor(context: Context) : SQLiteOpenHelper(conte
             db.delete("sleep", "start = ?", arrayOf(old.toString()))
             db.delete("sleep_stages", "session = ?", arrayOf(old.toString()))
         }
-        db.insert(
+        // A sleep without length, which a database may still hold, overlaps nothing but takes this start.
+        db.delete("sleep", "start = ?", arrayOf(s.start.toString()))
+        db.delete("sleep_stages", "session = ?", arrayOf(s.start.toString()))
+        db.insertOrThrow(
             "sleep",
             null,
             ContentValues().apply {
