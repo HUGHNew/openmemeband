@@ -120,8 +120,9 @@ fun ConnectionBanner(modifier: Modifier = Modifier, onOpenDetails: (() -> Unit)?
     val state by vm.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val navigator = nav
-    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     val waiting = (state.link as? LinkState.Waiting)?.retryAtMillis
+    // Read again for each wait: the clock below only ticks during one.
+    var now by remember(waiting) { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(waiting) {
         while (waiting != null && now < waiting) {
             delay(1000)
