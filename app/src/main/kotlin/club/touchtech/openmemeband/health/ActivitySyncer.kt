@@ -23,6 +23,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
@@ -57,6 +59,12 @@ class ActivitySyncer(
     private var lastAuto = 0L
     private val ingest = HealthIngest(store)
 
+    /**
+     * Held while files are read into the tables, by a sync or from the store: an older sleep read
+     * after a newer one it overlaps would replace it.
+     */
+    private val reading = Mutex()
+
     // Counters for the diagnostics report.
     private var filesOk = 0
     private var filesBad = 0
@@ -79,7 +87,7 @@ class ActivitySyncer(
         val now = System.currentTimeMillis()
         if (minGapMillis > 0 && now - maxOf(lastAuto, status.value.lastSyncMillis ?: 0L) < minGapMillis) return false
         lastAuto = now
-        job = scope.launch { run(background) }
+        job = scope.launch { reading.withLock { run(background) } }
         return true
     }
 
@@ -91,11 +99,11 @@ class ActivitySyncer(
 
     /** Re-parses every stored raw file, e.g. after a parser fix. */
     fun reparseAll() = scope.launch {
-        store.clearDerived()
-        val files = store.rawFiles()
-        files.forEach(ingest::ingest)
-        store.notifyChanged()
-        LogBook.i("Activity: re-parsed ${files.size} files")
+        reading.withLock {
+            store.clearDerived()
+            readUnread()
+            store.notifyChanged()
+        }
     }
 
     /**
@@ -108,10 +116,31 @@ class ActivitySyncer(
      * now, so those nights show without a sync. The band has usually dropped them after the
      * acknowledgement.
      */
-    fun backfillOnce() = scope.launch(Dispatchers.IO) {
+    fun backfillOnce() = scope.launch(Dispatchers.IO) { reading.withLock { backfill() } }
+
+    private fun backfill() {
+        if (readUnread()) store.notifyChanged()
         if (prefs.getInt("training_backfill", 0) < 1) trainingBackfill()
         if (prefs.getInt("subtype7_cleanup", 0) < 1) subtype7Cleanup()
         if (prefs.getInt("sleep_replay", 0) < SLEEP_REPLAY) sleepReplay()
+    }
+
+    /**
+     * Reads the stored files still marked unread: all of them for a re-read, or what one, or a sync,
+     * left when the app stopped partway. Returns whether anything changed.
+     */
+    private fun readUnread(): Boolean {
+        var files = 0
+        var keptBack = false
+        runCatching {
+            store.unreadRawFiles().forEach {
+                ingest.ingest(it)
+                files++
+            }
+            keptBack = store.putBackKept()
+        }.onFailure { LogBook.w("Activity: reading stored files failed; trying again next launch", it) }
+        if (files > 0) LogBook.i("Activity: read $files stored files")
+        return files > 0 || keptBack
     }
 
     /**
