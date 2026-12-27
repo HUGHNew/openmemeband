@@ -88,6 +88,39 @@ class ActivityParsersTest {
         assertTrue(notes.isNotEmpty() || records.size != 2)
     }
 
+    private fun details(version: String, content: String) =
+        DailyDetailsParser.parse(ActivityFile.parse(withCrc(hex("F0 D0 00 6B 16 $version 00 00 $content"))))!!
+
+    @Test
+    fun `daily details v2 puts the heart rate before an abnormal minute after G6`() {
+        val (records, notes) = details("02", "B0 00 C0 F0 05 40 3C 83 09 4B 06 00 3D 02 05")
+        assertEquals(emptyList(), notes)
+        assertEquals(listOf<Int?>(5, 6), records.map { it.steps })
+        assertEquals(listOf<Int?>(60, 61), records.map { it.heartRate })
+        assertEquals(listOf<Int?>(3, -2), records.map { it.energyChange })
+        assertEquals(listOf(true, false), records.map { it.abnormalHr })
+        assertEquals(listOf(75, null), records.map { it.hrBeforeAbnormal })
+    }
+
+    @Test
+    fun `daily details v3 adds SpO2 and stress`() {
+        val (records, notes) = details("03", "B0 00 00 0C C0 05 40 61 26 4B 06 00 62 27")
+        assertEquals(emptyList(), notes)
+        assertEquals(listOf<Int?>(5, 6), records.map { it.steps })
+        assertEquals(listOf<Int?>(97, 98), records.map { it.spo2 })
+        assertEquals(listOf<Int?>(38, 39), records.map { it.stress })
+        assertEquals(listOf(75, null), records.map { it.hrBeforeAbnormal })
+    }
+
+    @Test
+    fun `details with no groups present give no minutes`() {
+        for ((version, header) in listOf("01" to "00 00 00 00", "04" to "00 00 00 00 00 00")) {
+            val (records, notes) = details(version, "$header 7F")
+            assertEquals(emptyList(), records, "v$version")
+            assertEquals(1, notes.size, "v$version")
+        }
+    }
+
     @Test
     fun `manual samples v2 and v1`() {
         val v2 = ActivityFile.parse(manualV2)
