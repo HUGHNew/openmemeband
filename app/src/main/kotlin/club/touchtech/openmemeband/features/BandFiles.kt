@@ -84,6 +84,8 @@ class BandFiles(
     /** The connected band's screen, when known, to keep faces made for another screen off it. */
     private val screen: () -> ScreenSize? = { null },
     private val iconUploadBusy: () -> Boolean,
+    /** Drops an icon upload the band still hasn't answered, so this one can go. */
+    private val giveUpIconUpload: () -> Unit,
     /** The face with this ID was deleted from the band, or a file was uploaded over it, through this app. */
     private val faceChanged: (String) -> Unit = {},
 ) {
@@ -910,6 +912,7 @@ class BandFiles(
         }
         working("Starting the upload")
         bandCancelled = false
+        giveUpIconUpload()
         awaitingUploadAnswer = true
         val md5 = DataUpload.md5(data)
         val ack = request(DataUpload.request(type, data), "$what upload request (${data.size} bytes)", SHORT_MS) { (it as? Incoming.UploadAnswer)?.ack }
