@@ -240,6 +240,19 @@ class HealthStore private constructor(context: Context) : SQLiteOpenHelper(conte
             if (c.moveToFirst()) c.getLong(0) / 1000 else null
         }
 
+    /**
+     * Raw files stored but not read into the tables yet, oldest first, each loaded only when it is
+     * reached: what's left of a re-read or a sync when the app was stopped partway.
+     */
+    fun unreadRawFiles(): Sequence<ActivityFile> {
+        val keys = readableDatabase.rawQuery("SELECT key FROM raw_files WHERE parsed = 0 ORDER BY ts, detail DESC", null)
+            .use { c -> c.map { it.getString(0) } }
+        return keys.asSequence().mapNotNull { key ->
+            readableDatabase.rawQuery("SELECT bytes FROM raw_files WHERE key = ?", arrayOf(key))
+                .use { c -> if (c.moveToFirst()) runCatching { ActivityFile.parse(c.getBlob(0)) }.getOrNull() else null }
+        }
+    }
+
     /** The raw file a stored sleep came from, if the band sent it (not a Mi Fitness import). */
     fun sleepRawFile(start: Long): ActivityFile? = readableDatabase.rawQuery(
         "SELECT r.bytes FROM sleep s JOIN raw_files r ON r.key = s.file WHERE s.start = ?",
@@ -258,6 +271,7 @@ class HealthStore private constructor(context: Context) : SQLiteOpenHelper(conte
      */
     fun importBatch(block: (ImportWriter) -> Unit) = tx { db -> block(ImportWriter(db)) }
 
+    /** A field filled in here belongs in [KeptValues] too, or a re-read loses it. */
     inner class ImportWriter internal constructor(private val db: SQLiteDatabase) {
         private val minuteInsert = db.compileStatement("INSERT OR IGNORE INTO minutes (ts, tz) VALUES (?, ?)")
         private val minuteUpdate = db.compileStatement(
@@ -1019,10 +1033,34 @@ class HealthStore private constructor(context: Context) : SQLiteOpenHelper(conte
         writableDatabase.execSQL("UPDATE workouts SET phone_gps = 1 WHERE start = ?", arrayOf(start))
     }
 
+    /**
+     * Removes what the band's files produced and marks the files unread, so they can be read again.
+     * History imported from Mi Fitness has no raw file to come back from, so it stays: sleeps name
+     * their source, and other rows go only when an import can't have written them (it never fills
+     * these columns) or a manual file covers their time. What it filled in elsewhere is set aside
+     * for [putBackKept].
+     */
     fun clearDerived() = tx { db ->
-        listOf("minutes", "summaries", "manual", "sleep", "sleep_stages", "workout_samples", "hrv").forEach { db.delete(it, null, null) }
+        if (db.isTrue(KeptValues.IMPORTED)) KeptValues.setAside.forEach { db.execSQL(it) }
+        listOf("workout_samples", "hrv").forEach { db.delete(it, null, null) }
+        db.delete("minutes", "total_kcal IS NOT NULL OR energy IS NOT NULL OR intensity IS NOT NULL OR abnormal IS NOT NULL", null)
+        db.delete("summaries", "updated_at IS NOT NULL", null)
+        db.delete("manual", "kind IN (${ManualKind.TEMPERATURE.ordinal}, ${ManualKind.BLOOD_PRESSURE.ordinal})", null)
+        db.rawQuery("SELECT bytes FROM raw_files WHERE type = 0 AND subtype = 6 AND detail = 0", null)
+            .use { c -> c.map { manualCover(it.getBlob(0)) } }
+            .filterNotNull()
+            .forEach { db.delete("manual", "ts BETWEEN ? AND ?", arrayOf(it.first.toString(), it.last.toString())) }
+        db.delete("sleep", "file IS NOT ?", arrayOf(IMPORT_FILE))
+        db.delete("sleep_stages", "session NOT IN (SELECT start FROM sleep)", null)
         db.delete("route", "source = 0", null)
         db.execSQL("UPDATE raw_files SET parsed = 0, note = NULL")
+    }
+
+    /** Puts back what [clearDerived] set aside, once every file is read again. False when there was nothing. */
+    fun putBackKept(): Boolean {
+        if (!readableDatabase.isTrue(KeptValues.PENDING)) return false
+        tx { db -> KeptValues.putBack.forEach { db.execSQL(it) } }
+        return true
     }
 
     private inline fun tx(block: (SQLiteDatabase) -> Unit) {
@@ -1080,6 +1118,8 @@ private fun ContentValues.putOrNull(key: String, value: Int?) = if (value == nul
 private fun Cursor.int(i: Int): Int? = if (isNull(i)) null else getInt(i)
 
 private fun Cursor.dbl(i: Int): Double? = if (isNull(i)) null else getDouble(i)
+
+private fun SQLiteDatabase.isTrue(query: String): Boolean = rawQuery(query, null).use { it.moveToFirst() && it.getInt(0) != 0 }
 
 private inline fun <T> Cursor.map(read: (Cursor) -> T): List<T> {
     val out = ArrayList<T>(count.coerceAtLeast(0))
