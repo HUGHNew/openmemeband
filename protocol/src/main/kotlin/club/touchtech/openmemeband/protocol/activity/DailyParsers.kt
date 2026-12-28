@@ -106,7 +106,10 @@ public object DailyDetailsParser {
         val p = file.payload
         val headerSize = HEADER[v]
         if (p.size < headerSize) return null
-        val nibbles = IntArray(headerSize * 2) { i -> (Bytes.u8(p, i / 2) shr if (i % 2 == 0) 4 else 0) and 0xF }
+        // One per group; older versions have fewer, and the missing ones read as absent.
+        val nibbles = IntArray(maxOf(headerSize * 2, SIZE.size)) { i ->
+            if (i < headerSize * 2) (Bytes.u8(p, i / 2) shr if (i % 2 == 0) 4 else 0) and 0xF else 0
+        }
         val r = Reader(p, headerSize)
         val start = file.id.timestamp / 60 * 60
         val out = ArrayList<MinuteSample>()
@@ -114,7 +117,12 @@ public object DailyDetailsParser {
         while (r.remaining > 0 && out.size < MAX_RECORDS) {
             val mark = r.pos
             try {
-                out += if (v == 1) recordV1(r, nibbles, start + 60L * out.size) else record(r, nibbles, v, start + 60L * out.size)
+                val minute = if (v == 1) recordV1(r, nibbles, start + 60L * out.size) else record(r, nibbles, v, start + 60L * out.size)
+                if (r.pos == mark) {
+                    notes = listOf("details v$v: no groups present, ${r.remaining} bytes left")
+                    break
+                }
+                out += minute
             } catch (_: IndexOutOfBoundsException) {
                 notes = listOf("details v$v: ${p.size - mark} trailing bytes after ${out.size} records")
                 break
