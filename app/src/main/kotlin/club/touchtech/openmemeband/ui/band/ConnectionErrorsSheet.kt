@@ -1,9 +1,7 @@
 package club.touchtech.openmemeband.ui.band
 
-import android.Manifest
 import android.bluetooth.BluetoothAdapter
 import android.content.Intent
-import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
@@ -41,6 +39,7 @@ import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.bandManager
 import club.touchtech.openmemeband.data.LinkError
 import club.touchtech.openmemeband.data.LinkState
+import club.touchtech.openmemeband.data.PairedDevices
 import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.diagnostics.LogExport
 import club.touchtech.openmemeband.ui.components.Indicator
@@ -142,8 +141,7 @@ internal fun rememberFixAction(setup: SetupViewModel, connect: () -> Unit): (Lin
         when (error) {
             LinkError.WRONG_KEY, LinkError.NOT_BOUND -> navigator.push(Route.Setup)
             LinkError.BLUETOOTH_OFF -> {
-                val allowed = context.checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED
-                if (allowed) runCatching { bluetooth.launch(Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE)) } else connect()
+                if (PairedDevices.hasPermission(context)) runCatching { bluetooth.launch(Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE)) } else connect()
             }
             else -> if (setup.state.value.link is LinkState.Waiting) setup.retryNow() else connect()
         }

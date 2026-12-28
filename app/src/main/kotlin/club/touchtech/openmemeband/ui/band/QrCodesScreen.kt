@@ -32,6 +32,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -181,21 +182,24 @@ fun QrCodesScreen(vm: QrCodesViewModel = viewModel(), files: FacesAppsViewModel 
     }
 
     if (adding) {
-        AddCodeSheet(
-            initial = sharedText,
-            vm = vm,
-            onPicture = {
-                adding = false
-                sharedText = null
-                pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-            },
-            onDone = {
-                adding = false
-                sharedText = null
-            },
-        )
+        // Another share starts the sheet over instead of leaving the old fields in it.
+        key(sharedText) {
+            AddCodeSheet(
+                initial = sharedText,
+                vm = vm,
+                onPicture = {
+                    adding = false
+                    sharedText = null
+                    pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                },
+                onDone = {
+                    adding = false
+                    sharedText = null
+                },
+            )
+        }
     }
-    found?.let { draft -> FoundSheet(draft, vm, onDone = { vm.dismissFound() }) }
+    found?.let { draft -> key(draft) { FoundSheet(draft, vm, onDone = { vm.dismissFound() }) } }
     editing?.let { code ->
         EditSheet(
             code = code,

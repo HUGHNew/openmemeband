@@ -38,11 +38,14 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -172,8 +175,11 @@ private object AppIconCache {
 @Composable
 fun AppIcon(packageName: String, size: Dp, shape: Shape, modifier: Modifier = Modifier) {
     val context = LocalContext.current
-    val bitmap by produceState(AppIconCache.get(packageName), packageName) {
-        if (value == null) value = withContext(Dispatchers.IO) { AppIconCache.load(context.applicationContext, packageName) }
+    // produceState keeps its value when only its keys change, so another app starts a new one.
+    val bitmap by key(packageName) {
+        produceState(AppIconCache.get(packageName)) {
+            if (value == null) value = withContext(Dispatchers.IO) { AppIconCache.load(context.applicationContext, packageName) }
+        }
     }
     Box(modifier.size(size).clip(shape).background(Omb.colors.surface), contentAlignment = Alignment.Center) {
         bitmap?.let { Image(it, null, Modifier.fillMaxSize()) }
@@ -301,10 +307,18 @@ class PermissionFlow {
     fun ask(perm: Perm) {
         showing = perm
     }
+
+    companion object {
+        /** Keeps [pending] across a rotation: the system prompt's answer goes to the new activity. */
+        val Saver: Saver<PermissionFlow, Perm> = Saver(
+            save = { it.pending },
+            restore = { asked -> PermissionFlow().apply { pending = asked } },
+        )
+    }
 }
 
 @Composable
-fun rememberPermissionFlow(): PermissionFlow = remember { PermissionFlow() }
+fun rememberPermissionFlow(): PermissionFlow = rememberSaveable(saver = PermissionFlow.Saver) { PermissionFlow() }
 
 /**
  * Shows the open permission sheet and, on Allow, the system prompt or settings page.
