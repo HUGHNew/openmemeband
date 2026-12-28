@@ -771,7 +771,10 @@ class HealthStore private constructor(context: Context) : SQLiteOpenHelper(conte
             db.delete("sleep", "start = ?", arrayOf(old.toString()))
             db.delete("sleep_stages", "session = ?", arrayOf(old.toString()))
         }
-        db.insert(
+        // A sleep without length, which a database may still hold, overlaps nothing but takes this start.
+        db.delete("sleep", "start = ?", arrayOf(s.start.toString()))
+        db.delete("sleep_stages", "session = ?", arrayOf(s.start.toString()))
+        db.insertOrThrow(
             "sleep",
             null,
             ContentValues().apply {
@@ -1029,8 +1032,12 @@ class HealthStore private constructor(context: Context) : SQLiteOpenHelper(conte
         if (route(workout).isNotEmpty()) markPhoneGps(workout)
     }
 
+    /** Marks the workout's route as the phone's, if the phone recorded one: the band may have its own GPS. */
     fun markPhoneGps(start: Long) {
-        writableDatabase.execSQL("UPDATE workouts SET phone_gps = 1 WHERE start = ?", arrayOf(start))
+        writableDatabase.execSQL(
+            "UPDATE workouts SET phone_gps = 1 WHERE start = ? AND EXISTS (SELECT 1 FROM route WHERE workout = workouts.start AND source = 1)",
+            arrayOf(start),
+        )
     }
 
     /**
