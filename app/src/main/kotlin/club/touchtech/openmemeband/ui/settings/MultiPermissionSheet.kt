@@ -73,7 +73,7 @@ fun MultiPermissionSheet(
     eyebrow: String,
     title: String,
     body: String,
-    privacy: String?,
+    privacy: String,
     items: List<MultiPermissionItem>,
     onResult: (Map<String, Boolean>) -> Unit = {},
     onDone: () -> Unit,
@@ -151,9 +151,7 @@ fun MultiPermissionSheet(
                 }
             }
         }
-        if (privacy != null) {
-            IconNote(R.drawable.ic_shield, privacy, iconSize = 14.dp)
-        }
+        IconNote(R.drawable.ic_shield, privacy, iconSize = 14.dp)
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (toAsk.isNotEmpty()) {
                 PillButton(
