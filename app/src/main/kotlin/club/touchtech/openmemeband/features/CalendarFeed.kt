@@ -11,6 +11,9 @@ import club.touchtech.openmemeband.data.BandConnection
 import club.touchtech.openmemeband.diagnostics.LogBook
 import club.touchtech.openmemeband.protocol.features.CalendarEntry
 import club.touchtech.openmemeband.protocol.features.CalendarSync
+import java.time.Instant
+import java.time.ZoneId
+import java.time.ZoneOffset
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -151,11 +154,6 @@ class CalendarFeed(
         return out.take(CalendarSync.MAX_EVENTS).map { (id, e) -> e.copy(notifyMinutesBefore = reminders[id] ?: 0) }
     }
 
-    private fun localMidnight(utcMillis: Long): Long {
-        val date = java.time.Instant.ofEpochMilli(utcMillis).atZone(java.time.ZoneOffset.UTC).toLocalDate()
-        return date.atStartOfDay(java.time.ZoneId.systemDefault()).toEpochSecond()
-    }
-
     /** The earliest alert reminder per event, in minutes before the start. */
     private fun reminderMinutes(ids: List<Long>): Map<Long, Int> {
         if (ids.isEmpty()) return emptyMap()
@@ -190,3 +188,7 @@ class CalendarFeed(
         const val HOURLY_MS = 60 * 60_000L
     }
 }
+
+/** An all-day event's start or end, stored as a UTC midnight, as that day's midnight in [zone], in Unix seconds. */
+internal fun localMidnight(utcMillis: Long, zone: ZoneId = ZoneId.systemDefault()): Long =
+    Instant.ofEpochMilli(utcMillis).atZone(ZoneOffset.UTC).toLocalDate().atStartOfDay(zone).toEpochSecond()

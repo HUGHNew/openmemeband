@@ -164,6 +164,7 @@ class MapsNavigation(
             if (sbn.key != navKey) return
             navKey = null
             step = null
+            icon = null
             dirty = false
             pending?.cancel()
             pending = null

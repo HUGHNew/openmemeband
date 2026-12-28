@@ -39,7 +39,6 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -58,7 +57,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.SharedToApp
@@ -106,6 +104,8 @@ import club.touchtech.openmemeband.ui.update.UpdateHost
 import club.touchtech.openmemeband.ui.workouts.WorkoutDetailScreen
 import club.touchtech.openmemeband.ui.workouts.WorkoutsTab
 import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.launch
 
 /** Shows a short message at the bottom of the app (the designs' snackbar). */
 val LocalSnackbar = staticCompositionLocalOf<SnackbarHostState> { error("No snackbar host") }
@@ -232,11 +232,7 @@ private val tabs = listOf(
 @Composable
 fun AppShell(startOnSetup: Boolean) {
     val navigator: Navigator = viewModel()
-    val initialised = rememberSaveable { booleanArrayOf(false) }
-    if (!initialised[0]) {
-        navigator.setupRoot = startOnSetup
-        initialised[0] = true
-    }
+    navigator.start(startOnSetup)
     val snackbar = remember { SnackbarHostState() }
     val fabs = remember { androidx.compose.runtime.mutableIntStateOf(0) }
     val saveable = rememberSaveableStateHolder()
@@ -462,18 +458,18 @@ private fun BottomBar(selected: Tab, onSelect: (Tab) -> Unit) {
 private fun SnackbarBridge(host: SnackbarHostState) {
     val features: FeaturesViewModel = viewModel()
     val health: HealthViewModel = viewModel()
-    val a by features.toast.collectAsStateWithLifecycle()
-    val b by health.toast.collectAsStateWithLifecycle()
-    LaunchedEffect(a) {
-        a?.let {
+    // Collected rather than used as effect keys: clearing a message must not cancel showing it, and
+    // showing one must not hold up the next, or a repeat of the same text is missed.
+    LaunchedEffect(features) {
+        features.toast.filterNotNull().collect {
             features.toastShown()
-            host.showSnackbar(it)
+            launch { host.showSnackbar(it) }
         }
     }
-    LaunchedEffect(b) {
-        b?.let {
+    LaunchedEffect(health) {
+        health.toast.filterNotNull().collect {
             health.toastShown()
-            host.showSnackbar(it)
+            launch { host.showSnackbar(it) }
         }
     }
 }

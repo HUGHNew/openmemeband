@@ -213,9 +213,12 @@ public object NavigationVibration {
      */
     public fun isCloseDistance(distance: String): Boolean {
         val m = DISTANCE_REGEX.find(distance.replace('\u00a0', ' ').trim()) ?: return false
-        val value = m.groupValues[1].replace(',', '.').toDoubleOrNull() ?: return false
+        val unit = m.groupValues[2].lowercase().trimEnd('.')
+        // "1,000 ft" and "1.200 m" group thousands; only kilometres come with three decimals.
+        val number = if (unit == "km") m.groupValues[1] else m.groupValues[1].replace(THOUSANDS, "")
+        val value = number.replace(',', '.').toDoubleOrNull() ?: return false
         if (value < 0.0) return false
-        return when (m.groupValues[2].lowercase().trimEnd('.')) {
+        return when (unit) {
             "m" -> value <= 50.0
             "ft" -> value <= 150.0
             "yd", "yds" -> value <= 50.0
@@ -496,6 +499,7 @@ public object NavigationVibration {
     )
 
     private val DISTANCE_REGEX = Regex("""^(\d+(?:[.,]\d+)?)\s*([a-zA-Z]+\.?)$""")
+    private val THOUSANDS = Regex("""[.,](?=\d{3}$)""")
 }
 
 /**

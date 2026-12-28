@@ -84,6 +84,8 @@ class BandFiles(
     /** The connected band's screen, when known, to keep faces made for another screen off it. */
     private val screen: () -> ScreenSize? = { null },
     private val iconUploadBusy: () -> Boolean,
+    /** Drops an icon upload the band still hasn't answered, so this one can go. */
+    private val giveUpIconUpload: () -> Unit,
     /** The face with this ID was deleted from the band, or a file was uploaded over it, through this app. */
     private val faceChanged: (String) -> Unit = {},
 ) {
@@ -638,8 +640,10 @@ class BandFiles(
         )
         when {
             prep.status == Watchfaces.ALREADY_INSTALLED -> {
-                request(Watchfaces.setCurrent(id), "set watch face", SHORT_MS) { it as? Incoming.FaceAnswer }
-                refreshFaces()
+                val answer = request(Watchfaces.setCurrent(id), "set watch face", SHORT_MS) { (it as? Incoming.FaceAnswer)?.takeIf { a -> a.subtype == Watchfaces.SUB_SET } }
+                if (!InstallCheck.isCurrent(id, answer?.ok == true, refreshFaces().conclusive)) {
+                    throw Stop("That face is already on the band, but the band didn't confirm the switch to it")
+                }
                 // Nothing was uploaded, so the face on the band may not be this file: its preview stays.
                 return Installed(id, name, "That face was already on the band; it's now the current one", uploaded = false)
             }
@@ -908,6 +912,7 @@ class BandFiles(
         }
         working("Starting the upload")
         bandCancelled = false
+        giveUpIconUpload()
         awaitingUploadAnswer = true
         val md5 = DataUpload.md5(data)
         val ack = request(DataUpload.request(type, data), "$what upload request (${data.size} bytes)", SHORT_MS) { (it as? Incoming.UploadAnswer)?.ack }

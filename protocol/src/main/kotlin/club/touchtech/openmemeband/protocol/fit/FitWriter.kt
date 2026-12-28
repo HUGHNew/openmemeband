@@ -90,6 +90,7 @@ public object FitActivity {
         val heartRate: Int? = null,
         val distanceM: Double? = null,
         val speedMs: Double? = null,
+        /** Steps a minute on foot, revolutions a minute otherwise. */
         val cadence: Int? = null,
     )
 
@@ -108,6 +109,9 @@ public object FitActivity {
         val ascentM: Int? = null,
         val descentM: Int? = null,
     )
+
+    /** Running, walking and hiking: FIT counts their cadence in strides, two steps each. */
+    private val ON_FOOT = setOf(1, 11, 17)
 
     // Global message numbers and enum values from the FIT profile.
     private const val FILE_ID = 0
@@ -154,7 +158,7 @@ public object FitActivity {
                 if (hasFix) semicircles(p.lon) else null,
                 p.altitudeM?.let { Math.round((it + 500) * 5).coerceIn(0, 0xFFFE) },
                 p.heartRate?.toLong()?.coerceIn(0, 254),
-                p.cadence?.toLong()?.coerceIn(0, 254),
+                p.cadence?.let { if (s.sport in ON_FOOT) it / 2 else it }?.toLong()?.coerceIn(0, 254),
                 p.distanceM?.let { Math.round(it * 100) },
                 p.speedMs?.let { Math.round(it * 1000).coerceIn(0, 0xFFFE) },
             )
