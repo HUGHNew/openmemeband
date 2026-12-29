@@ -17,6 +17,7 @@ import club.touchtech.openmemeband.protocol.activity.ManualKind
 import club.touchtech.openmemeband.protocol.activity.ManualSample
 import club.touchtech.openmemeband.protocol.activity.MinuteSample
 import club.touchtech.openmemeband.protocol.activity.SleepStage
+import club.touchtech.openmemeband.protocol.activity.WorkoutSegment
 import java.io.File
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -81,9 +82,13 @@ class HealthStore private constructor(context: Context) : SQLiteOpenHelper(conte
             "CREATE TABLE workouts (start INTEGER PRIMARY KEY, end_ts INTEGER, tz INTEGER, sport INTEGER, file_subtype INTEGER, " +
                 "duration_s INTEGER, distance_m INTEGER, kcal INTEGER, avg_hr INTEGER, max_hr INTEGER, min_hr INTEGER, " +
                 "steps INTEGER, avg_pace_s INTEGER, avg_cadence INTEGER, ascent_m INTEGER, descent_m INTEGER, " +
-                "load INTEGER, effect REAL, file TEXT, phone_gps INTEGER DEFAULT 0, $WORKOUT_V2)",
+                "load INTEGER, effect REAL, file TEXT, phone_gps INTEGER DEFAULT 0, $WORKOUT_V2, $WORKOUT_V7)",
         )
-        db.execSQL("CREATE TABLE workout_samples (workout INTEGER, ts INTEGER, hr INTEGER, speed REAL, cadence INTEGER, PRIMARY KEY (workout, ts))")
+        db.execSQL(
+            "CREATE TABLE workout_samples (workout INTEGER, ts INTEGER, hr INTEGER, speed REAL, cadence INTEGER, $SAMPLE_V7, " +
+                "PRIMARY KEY (workout, ts))",
+        )
+        db.execSQL(SEGMENTS_TABLE)
         db.execSQL(
             "CREATE TABLE route (workout INTEGER, ts INTEGER, lat REAL, lon REAL, alt REAL, accuracy REAL, source INTEGER, " +
                 "PRIMARY KEY (workout, ts, source))",
@@ -125,6 +130,12 @@ class HealthStore private constructor(context: Context) : SQLiteOpenHelper(conte
         if (oldVersion < 6) {
             // All-day sleep v5 details (efficiency, latency, time in bed, bed times) and v6 band HRV; ActivitySyncer backfills them from raw files.
             SLEEP_V6.split(", ").forEach { db.execSQL("ALTER TABLE sleep ADD COLUMN $it") }
+        }
+        if (oldVersion < 7) {
+            // Floors, power, altitude and distance of workouts, and their laps; ActivitySyncer fills them from raw files.
+            WORKOUT_V7.split(", ").forEach { db.execSQL("ALTER TABLE workouts ADD COLUMN $it") }
+            SAMPLE_V7.split(", ").forEach { db.execSQL("ALTER TABLE workout_samples ADD COLUMN $it") }
+            db.execSQL(SEGMENTS_TABLE)
         }
     }
 
@@ -254,6 +265,14 @@ class HealthStore private constructor(context: Context) : SQLiteOpenHelper(conte
     fun allDaySleepRawFiles(): List<ActivityFile> =
         readableDatabase.rawQuery("SELECT bytes FROM raw_files WHERE type = 0 AND subtype = 8 ORDER BY ts", null)
             .use { c -> c.map { ActivityFile.parse(it.getBlob(0)) } }
+
+    /** The keys of every raw workout file, oldest first; read them one at a time with [rawFile]: details files are large. */
+    fun workoutRawKeys(): List<String> =
+        readableDatabase.rawQuery("SELECT key FROM raw_files WHERE type = 1 ORDER BY ts, detail DESC", null).use { c -> c.map { it.getString(0) } }
+
+    /** A raw file by its key, or null when it's gone or too short to be one. */
+    fun rawFile(key: String): ActivityFile? = readableDatabase.rawQuery("SELECT bytes FROM raw_files WHERE key = ?", arrayOf(key))
+        .use { c -> if (c.moveToFirst()) runCatching { ActivityFile.parse(c.getBlob(0)) }.getOrNull() else null }
 
     /** Raw daily summaries, workout summaries and all-day sleep files, oldest first, with when each arrived (Unix s). */
     fun trainingRawFiles(): List<Pair<ActivityFile, Long>> =
@@ -1150,10 +1169,23 @@ class HealthStore private constructor(context: Context) : SQLiteOpenHelper(conte
         val anaerobicLevel: Int? = null,
         val loadLevel: Int? = null,
         val vitalityGain: Int? = null,
+        val floors: Int? = null,
+        /** Cycling or running power, W. */
+        val avgPower: Int? = null,
+        val maxPower: Int? = null,
     )
 
     fun putWorkout(w: Workout, file: String?) {
         val phoneGps = workout(w.start)?.phoneGps ?: w.phoneGps
+        if (file != IMPORT_FILE) {
+            // The band's own copy replaces the one imported while its file couldn't be read yet.
+            writableDatabase.rawQuery(
+                "SELECT start, end_ts FROM workouts WHERE file = ? AND start < ? AND end_ts > ?",
+                arrayOf(IMPORT_FILE, w.end.toString(), w.start.toString()),
+            ).use { c -> c.map { it.getLong(0) to it.getLong(1) } }
+                .filter { (start, end) -> sameWorkout(start, end, w.start, w.end) }
+                .forEach { (start, _) -> writableDatabase.delete("workouts", "file = ? AND start = ?", arrayOf(IMPORT_FILE, start.toString())) }
+        }
         writableDatabase.insertWithOnConflict(
             "workouts",
             null,
@@ -1179,6 +1211,9 @@ class HealthStore private constructor(context: Context) : SQLiteOpenHelper(conte
                 put("file", file)
                 put("phone_gps", if (phoneGps) 1 else 0)
                 putAll(trainingValues(w))
+                putOrNull("floors", w.floors)
+                putOrNull("avg_power", w.avgPower)
+                putOrNull("max_power", w.maxPower)
             },
             SQLiteDatabase.CONFLICT_REPLACE,
         )
@@ -1219,10 +1254,19 @@ class HealthStore private constructor(context: Context) : SQLiteOpenHelper(conte
     private fun readWorkout(c: Cursor) = Workout(
         c.getLong(0), c.getLong(1), c.getInt(2), c.getInt(3), c.getInt(4), c.int(5), c.int(6), c.int(7), c.int(8), c.int(9), c.int(10),
         c.int(11), c.int(12), c.int(13), c.int(14), c.int(15), c.int(16), c.dbl(17), c.getInt(18) == 1,
-        c.int(19), c.int(20), c.int(21), c.dbl(22), c.int(23), c.int(24), c.int(25), c.int(26),
+        c.int(19), c.int(20), c.int(21), c.dbl(22), c.int(23), c.int(24), c.int(25), c.int(26), c.int(27), c.int(28), c.int(29),
     )
 
-    data class Sample(val time: Long, val hr: Int?, val speed: Double?, val cadence: Int?)
+    /** One second of a workout: [speed] in m/s, [alt] in m, [distance] in m since the start, [power] in W. */
+    data class Sample(
+        val time: Long,
+        val hr: Int?,
+        val speed: Double?,
+        val cadence: Int?,
+        val alt: Double? = null,
+        val distance: Double? = null,
+        val power: Int? = null,
+    )
 
     fun putSamples(workout: Long, samples: List<Sample>) = tx { db ->
         samples.forEach { s ->
@@ -1235,6 +1279,9 @@ class HealthStore private constructor(context: Context) : SQLiteOpenHelper(conte
                     putOrNull("hr", s.hr)
                     s.speed?.let { put("speed", it) } ?: putNull("speed")
                     putOrNull("cadence", s.cadence)
+                    s.alt?.let { put("alt", it) } ?: putNull("alt")
+                    s.distance?.let { put("distance", it) } ?: putNull("distance")
+                    putOrNull("power", s.power)
                 },
                 SQLiteDatabase.CONFLICT_REPLACE,
             )
@@ -1242,9 +1289,36 @@ class HealthStore private constructor(context: Context) : SQLiteOpenHelper(conte
     }
 
     fun samples(workout: Long): List<Sample> = readableDatabase.rawQuery(
-        "SELECT ts, hr, speed, cadence FROM workout_samples WHERE workout = ? ORDER BY ts",
+        "SELECT ts, hr, speed, cadence, alt, distance, power FROM workout_samples WHERE workout = ? ORDER BY ts",
         arrayOf(workout.toString()),
-    ).use { c -> c.map { Sample(it.getLong(0), it.int(1), if (it.isNull(2)) null else it.getDouble(2), it.int(3)) } }
+    ).use { c -> c.map { Sample(it.getLong(0), it.int(1), it.dbl(2), it.int(3), it.dbl(4), it.dbl(5), it.int(6)) } }
+
+    /** Replaces a workout's segments: the stretches between its pauses and laps. */
+    fun putSegments(workout: Long, segments: List<WorkoutSegment>) = tx { db ->
+        db.delete("workout_segments", "workout = ?", arrayOf(workout.toString()))
+        segments.forEachIndexed { i, s ->
+            db.insert(
+                "workout_segments",
+                null,
+                ContentValues().apply {
+                    put("workout", workout)
+                    put("idx", i)
+                    put("start", s.start)
+                    put("end_ts", s.end)
+                    putOrNull("type", s.type)
+                    putOrNull("ends_lap", s.endsLap?.let { if (it) 1 else 0 })
+                    putOrNull("distance_m", s.distanceM)
+                    putOrNull("floors", s.floors)
+                },
+            )
+        }
+    }
+
+    /** A workout's segments in order; empty for an import or a file without details. */
+    fun segments(workout: Long): List<WorkoutSegment> = readableDatabase.rawQuery(
+        "SELECT start, end_ts, type, ends_lap, distance_m, floors FROM workout_segments WHERE workout = ? ORDER BY idx",
+        arrayOf(workout.toString()),
+    ).use { c -> c.map { WorkoutSegment(it.getLong(0), it.getLong(1), it.int(2), it.int(3)?.let { v -> v == 1 }, it.int(4), it.int(5)) } }
 
     /** The workout's own heart rate (time, bpm) in [from, to]. */
     fun workoutHeartRates(workout: Long, from: Long, to: Long): List<Pair<Long, Int>> = readableDatabase.rawQuery(
@@ -1321,7 +1395,7 @@ class HealthStore private constructor(context: Context) : SQLiteOpenHelper(conte
      */
     fun clearDerived() = tx { db ->
         if (db.isTrue(KeptValues.IMPORTED)) KeptValues.setAside.forEach { db.execSQL(it) }
-        listOf("workout_samples", "hrv", "health_alerts", "health_alert_readings").forEach { db.delete(it, null, null) }
+        listOf("workout_samples", "workout_segments", "hrv", "health_alerts", "health_alert_readings").forEach { db.delete(it, null, null) }
         db.delete("minutes", "total_kcal IS NOT NULL OR energy IS NOT NULL OR intensity IS NOT NULL OR abnormal IS NOT NULL", null)
         db.delete("summaries", "updated_at IS NOT NULL", null)
         db.delete("manual", "kind IN (${ManualKind.TEMPERATURE.ordinal}, ${ManualKind.BLOOD_PRESSURE.ordinal})", null)
@@ -1354,7 +1428,7 @@ class HealthStore private constructor(context: Context) : SQLiteOpenHelper(conte
     }
 
     companion object {
-        private const val VERSION = 6
+        private const val VERSION = 7
 
         /** The database schema this build reads; a backup from a newer one can't be restored. */
         const val SCHEMA_VERSION = VERSION
@@ -1363,7 +1437,7 @@ class HealthStore private constructor(context: Context) : SQLiteOpenHelper(conte
             "band_hrv_median, band_hrv_min, band_hrv_max, band_hrv_baseline_min, band_hrv_baseline_max"
         private const val WORKOUT_COLUMNS = "start, end_ts, tz, sport, file_subtype, duration_s, distance_m, kcal, avg_hr, max_hr, " +
             "min_hr, steps, avg_pace_s, avg_cadence, ascent_m, descent_m, load, effect, phone_gps, vo2_max, vo2_max_level, " +
-            "recovery_hours, anaerobic_effect, aerobic_level, anaerobic_level, load_level, vitality_gain"
+            "recovery_hours, anaerobic_effect, aerobic_level, anaerobic_level, load_level, vitality_gain, floors, avg_power, max_power"
 
         /** Columns added in schema 6: all-day sleep v5 timing/efficiency details and v6 band HRV summary. */
         private const val SLEEP_V6 = "efficiency_pct INTEGER, fall_asleep_sec INTEGER, in_bed_sec INTEGER, " +
@@ -1387,6 +1461,12 @@ class HealthStore private constructor(context: Context) : SQLiteOpenHelper(conte
         /** Columns added in schema 4: pre-reset offsets and last raw band counters on daily summaries. */
         private const val SUMMARY_V4 = "steps_offset INTEGER, steps_band INTEGER, kcal_offset INTEGER, kcal_band INTEGER"
 
+        /** Added in schema 7 (6 is taken by the sleep details): workout floors and power, per-second height, distance and power, and laps. */
+        private const val WORKOUT_V7 = "floors INTEGER, avg_power INTEGER, max_power INTEGER"
+        private const val SAMPLE_V7 = "alt REAL, distance REAL, power INTEGER"
+        private const val SEGMENTS_TABLE = "CREATE TABLE IF NOT EXISTS workout_segments (workout INTEGER, idx INTEGER, start INTEGER, " +
+            "end_ts INTEGER, type INTEGER, ends_lap INTEGER, distance_m INTEGER, floors INTEGER, PRIMARY KEY (workout, idx))"
+
         /**
          * The band's health alerts, keyed by start and [AlertKind.code], and their readings. The index
          * finds the few minutes with an abnormal heart rate without reading them all.
@@ -1405,9 +1485,18 @@ class HealthStore private constructor(context: Context) : SQLiteOpenHelper(conte
         const val IMPORT_FILE = "mifitness-export"
 
         val EXPORT_TABLES = setOf(
-            "summaries", "minutes", "manual", "sleep", "sleep_stages", "workouts", "workout_samples", "route", "vo2max", "hrv",
+            "summaries", "minutes", "manual", "sleep", "sleep_stages", "workouts", "workout_samples", "workout_segments", "route", "vo2max", "hrv",
             "health_alerts", "health_alert_readings",
         )
+
+        /**
+         * Whether two workouts are copies of one: they share at least half of the longer one's time. A
+         * band file with a wrong end time covers other workouts whole, and those must stay.
+         */
+        internal fun sameWorkout(start: Long, end: Long, otherStart: Long, otherEnd: Long): Boolean {
+            val shared = minOf(end, otherEnd) - maxOf(start, otherStart)
+            return shared > 0 && shared * 2 >= maxOf(end - start, otherEnd - otherStart)
+        }
 
         fun get(context: Context): HealthStore = instance ?: synchronized(this) {
             instance ?: HealthStore(context.applicationContext).also { instance = it }
