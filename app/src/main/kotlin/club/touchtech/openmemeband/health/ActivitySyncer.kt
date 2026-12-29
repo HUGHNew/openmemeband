@@ -116,7 +116,7 @@ class ActivitySyncer(
      * Then, once per [SLEEP_REPLAY] revision: stored sleep files that an earlier build kept raw
      * because it couldn't read them (all-day sleep v6, naps), or that failed to store, are parsed
      * now, so those nights show without a sync. The band has usually dropped them after the
-     * acknowledgement.
+     * acknowledgement. The same goes for health alert and heart-rate recovery files ([ALERT_REPLAY]).
      */
     fun backfillOnce() = scope.launch(Dispatchers.IO) { reading.withLock { backfill() } }
 
@@ -126,6 +126,7 @@ class ActivitySyncer(
         if (prefs.getInt("subtype7_cleanup", 0) < 1) subtype7Cleanup()
         if (prefs.getInt("sleep_replay", 0) < SLEEP_REPLAY) sleepReplay()
         if (prefs.getInt("sleep_details_backfill", 0) < SLEEP_DETAILS_BACKFILL) sleepDetailsBackfill()
+        if (prefs.getInt("alert_replay", 0) < ALERT_REPLAY) alertReplay()
     }
 
     /**
@@ -235,6 +236,23 @@ class ActivitySyncer(
             }
             if (tally.parsed > 0) store.notifyChanged()
         }
+    }
+
+    /** Like [sleepReplay], for the health alert and heart-rate recovery files earlier builds only kept raw. */
+    private fun alertReplay() {
+        val tally = IngestTally()
+        val result = runCatching {
+            store.unparsedAlertRawFiles().forEach { file ->
+                when {
+                    file == null -> tally.unreadable()
+                    ActivityCoverage.readableAlert(file.id) -> tally += ingest.ingest(file)
+                }
+            }
+        }
+        result.onFailure { LogBook.w("Activity: alert replay failed; trying again next launch", it) }
+        LogBook.i("Activity: alert replay: $tally")
+        if (result.isSuccess && tally.complete) prefs.edit { putInt("alert_replay", ALERT_REPLAY) }
+        if (tally.parsed > 0) store.notifyChanged()
     }
 
     /**
@@ -351,10 +369,11 @@ class ActivitySyncer(
     private fun keep(file: ActivityFile) {
         store.putRaw(file)
         connection.send(ActivitySync.ack(file.id), "ack ${file.id.kind.label}")
-        // The band may drop an acknowledged file, so a sleep that failed to store is replayed from
-        // the raw copy on the next launch.
-        if (ingest.ingest(file) == IngestOutcome.FAILED && ActivityCoverage.readableSleep(file.id)) {
-            prefs.edit { putInt("sleep_replay", 0) }
+        // The band may drop an acknowledged file, so a sleep or an alert that failed to store is
+        // replayed from the raw copy on the next launch.
+        if (ingest.ingest(file) == IngestOutcome.FAILED) {
+            if (ActivityCoverage.readableSleep(file.id)) prefs.edit { putInt("sleep_replay", 0) }
+            if (ActivityCoverage.readableAlert(file.id)) prefs.edit { putInt("alert_replay", 0) }
         }
         filesOk++
         versionsSeen += "${file.id.kind.label} v${file.id.version}"
@@ -412,13 +431,16 @@ class ActivitySyncer(
         /** Raise when a parser fix makes more stored sleep files readable. */
         const val SLEEP_REPLAY = 1
 
+        /** The same for health alert and heart-rate recovery files. */
+        const val ALERT_REPLAY = 1
+
         /** 2: also fills nights that a build without the detail columns stored after an earlier backfill. */
         const val SLEEP_DETAILS_BACKFILL = 2
         const val LIST_TIMEOUT_MS = 20_000L
         const val FILE_TIMEOUT_MS = 10_000L
         const val SUBTYPE_PROFILE = 5
 
-        /** Oldest first; for one workout the summary, then details, then GPS. */
+        /** Oldest first; for one workout the summary, then details, GPS and heart-rate recovery. */
         val FETCH_ORDER = compareBy<ActivityFileId>({ it.timestamp }, { it.zoneQuarterHours }, { it.type }, { it.subtype }, {
             when (it.detailType) { 1 -> 0; 0 -> 1; else -> it.detailType }
         }, { it.version })

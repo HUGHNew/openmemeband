@@ -27,7 +27,7 @@ Notation follows the other specs. `daily/0/1 v5` means type daily, subtype 0, de
 | **Form / fitness / fatigue (TSB, CTL, ATL, TSS)** | Daily slots 30–33, **v6 only** | Band | Parsed and stored if they ever arrive. The Band 10 sends v5, so they don't. | `physical_fitness_status` |
 | **Fitness / fatigue / form** | — | **OpenMemeBand** (Banister model, §8.3) | Shown in Trends | — |
 | **Fitness state** (7-day vs 28-day load) | — | **OpenMemeBand** (ACWR, §8.3) | Shown in Trends | — |
-| **HR recovery after a workout** | Sport detail type 3 file | Band | No parser | — |
+| **HR recovery after a workout** | Sport detail type 3 file, else the readings around the end of the workout | Band / phone | Shown on the workout and under Health alerts | — |
 
 Every one of these numbers except HRV on the Band 10 (all-day sleep v5) and OpenMemeBand's fitness/fatigue/form is **computed on the band** and arrives in files the phone already fetches.
 
@@ -161,7 +161,7 @@ The Mi Fitness export has no HRV key. Imported history cannot fill HRV.
 - **Workout field 29** (u16) is in every family, including FreeTraining v1+ (present in the Band 10's v10 layout). Unit: **hours**. It is the band's recommended recovery after that workout.
 - **Daily summary slot 14** (u16, from v2). Hours. Most likely the **remaining** recovery time when the band wrote the summary (**Not yet confirmed on hardware**). For display, pair it with the time of the newest summary copy: "as of HH:MM".
 - Export: sport `recover_time` (hours). There is no daily recovery key in the export.
-- **Not the same thing:** the sport detail type 3 file is **heart-rate recovery** after a workout. Its body is a u32 time, a u8 recovery rate, a u8 ratio (in tenths), a u16 count, then that many u8 HR samples, with no validity bitmap. Workout field 57 (f32, "HR recovery rate", HIIT family) is related. A test Band 10 has not listed a detail-3 file.
+- **Not the same thing:** the sport detail type 3 file is **heart-rate recovery** after a workout. Its layout, and what is shown without one, are in [spec-activity-sleep-workouts.md](spec-activity-sleep-workouts.md) §5a. Workout field 57 (f32, "HR recovery rate", HIIT family) is related. A test Band 10 has not listed a detail-3 file.
 
 ---
 
@@ -243,11 +243,12 @@ This is wrist pulse-rate variability (PPG), not ECG HRV, at the band's 10 ms res
 - **States**, from `acute ÷ chronic weekly average`: below **0.80** detraining, **0.80–1.05** maintaining, **1.05–1.30** productive, above **1.30** overreaching. No state is shown before 28 days of load history or when the 28-day total is below 28 load points, and the card stays hidden when no native band load is present.
 - **Today is unfinished**, so it can raise the state but not lower it: while counting today would give a lower ratio, both windows end yesterday.
 
+**HR recovery.** Shown as the drop in bpm one and two minutes after a workout, without a rating. The usual reference is the 1-minute HR drop after exercise (Cole et al. 1999).
+
 **Not computed:**
 
 - **Training effect, recovery time and Vitality.** The band sends them. OpenMemeBand only fills in a missing training-effect level (§6).
 - **VO₂ max.** Only the band's value (or an imported one) is shown.
-- **HR recovery** (detail-3 file). If the band ever sends one, it can be shown. The usual reference is the 1-minute HR drop after exercise (Cole et al. 1999).
 
 ---
 

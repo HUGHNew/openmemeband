@@ -74,7 +74,9 @@ import club.touchtech.openmemeband.ui.components.RowGroup
 import club.touchtech.openmemeband.ui.components.SectionTitle
 import club.touchtech.openmemeband.ui.components.Segmented
 import club.touchtech.openmemeband.ui.health.DayData
+import club.touchtech.openmemeband.ui.health.HealthAlertsViewModel
 import club.touchtech.openmemeband.ui.health.HealthViewModel
+import club.touchtech.openmemeband.ui.health.metric
 import club.touchtech.openmemeband.ui.nav.Metric
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.SettingsPage
@@ -100,6 +102,8 @@ private class DetailContext(
     val live: RealtimeStats?,
     val vm: TodayViewModel,
     val bandSettings: Map<SettingKind, ByteArray>,
+    /** How many alerts the band has recorded, ever, for each metric that has any. */
+    val alertCounts: Map<Metric, Int>,
 ) {
     val dayStart: Long get() = day.atStartOfDay(ZoneId.systemDefault()).toEpochSecond()
     val nowHour: Int? get() = if (isToday) LocalTime.now().hour else null
@@ -115,6 +119,7 @@ fun MetricDetailScreen(
     health: HealthViewModel = viewModel(),
     vm: TodayViewModel = viewModel(),
     periods: PeriodViewModel = viewModel(),
+    alertsVm: HealthAlertsViewModel = viewModel(),
 ) {
     val navigator = nav
     val link by vm.link.collectAsStateWithLifecycle()
@@ -122,6 +127,8 @@ fun MetricDetailScreen(
     val day by health.day.collectAsStateWithLifecycle()
     val live by health.live.collectAsStateWithLifecycle()
     val bandSettings by vm.bandSettings.collectAsStateWithLifecycle()
+    val alerts by alertsVm.alerts.collectAsStateWithLifecycle()
+    val alertCounts = remember(alerts) { alerts.orEmpty().groupingBy { it.kind.metric }.eachCount() }
     LaunchedEffect(day) { vm.setDay(day) }
     WarmNeighbourDays(health, vm, day)
     var period by rememberSaveable { mutableStateOf(Period.DAY) }
@@ -189,7 +196,7 @@ fun MetricDetailScreen(
                     DetailList {
                         if (d == null) return@DetailList
                         val isToday = start == today
-                        val ctx = DetailContext(start, isToday, d, ex, live.takeIf { isToday }, vm, bandSettings)
+                        val ctx = DetailContext(start, isToday, d, ex, live.takeIf { isToday }, vm, bandSettings, alertCounts)
                         when (metric) {
                             Metric.STEPS -> stepsDetail(ctx, week)
                             Metric.HEART_RATE -> heartDetail(ctx)
@@ -386,6 +393,17 @@ private fun LazyListScope.weekCard(x: DetailContext, loaded: List<WeekDay>?, kin
     }
 }
 
+/** The way to the metric's past alerts, only once the band has recorded any. */
+private fun LazyListScope.alertsLink(x: DetailContext, metric: Metric) {
+    val count = x.alertCounts[metric] ?: return
+    item(key = "alerts") {
+        val navigator = nav
+        SettingsLink(R.drawable.ic_history, stringResource(R.string.health_alerts_history), pluralStringResource(R.plurals.health_alerts_count, count, count)) {
+            navigator.push(Route.HealthAlerts(metric))
+        }
+    }
+}
+
 // ------------------------------------------------------------------ Heart rate
 
 private fun LazyListScope.heartDetail(x: DetailContext) {
@@ -432,6 +450,7 @@ private fun LazyListScope.heartDetail(x: DetailContext) {
             item(key = "manual") { ManualGroup(manual) }
         }
     }
+    alertsLink(x, Metric.HEART_RATE)
     item(key = "settings") {
         val navigator = nav
         val hr = x.bandSettings[SettingKind.HEART_RATE]?.let { HeartRateSettings.read(it) }
@@ -613,6 +632,7 @@ private fun LazyListScope.stressDetail(x: DetailContext) {
             }
         }
     }
+    alertsLink(x, Metric.STRESS)
     item(key = "settings") {
         val navigator = nav
         val s = x.bandSettings[SettingKind.STRESS]?.let { StressSettings.read(it) }
@@ -793,6 +813,7 @@ private fun LazyListScope.spo2Detail(x: DetailContext) {
             }
         }
     }
+    alertsLink(x, Metric.SPO2)
     item(key = "settings") {
         val navigator = nav
         val s = x.bandSettings[SettingKind.SPO2]?.let { SpO2Settings.read(it) }
