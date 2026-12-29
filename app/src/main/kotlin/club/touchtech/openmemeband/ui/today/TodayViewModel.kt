@@ -14,6 +14,7 @@ import club.touchtech.openmemeband.features.UnitSystem
 import club.touchtech.openmemeband.health.HealthStore
 import club.touchtech.openmemeband.health.ReadinessCalc
 import club.touchtech.openmemeband.health.ReadinessDay
+import club.touchtech.openmemeband.health.SleepScores
 import club.touchtech.openmemeband.lastSeen
 import club.touchtech.openmemeband.protocol.activity.DailyTotals
 import club.touchtech.openmemeband.protocol.features.GoalAlertSettings
@@ -231,9 +232,9 @@ class TodayViewModel(application: Application) : AndroidViewModel(application) {
         )
     }
 
-    /** Nights are filed under the day they end on; naps don't count towards the sleep goal. */
+    /** Nights are filed under the day they end on; naps (including sleeps under 3 h) don't count towards the sleep goal. */
     private fun nightsEnding(date: LocalDate, sleeps: List<HealthStore.Sleep>) =
-        sleeps.filter { !it.nap && Instant.ofEpochSecond(it.end).atZone(zone).toLocalDate() == date }
+        sleeps.filter { !SleepScores.isNap(it) && Instant.ofEpochSecond(it.end).atZone(zone).toLocalDate() == date }
 
     private fun loadWeek(weekStart: LocalDate): List<WeekDay> {
         val today = LocalDate.now()
@@ -243,7 +244,7 @@ class TodayViewModel(application: Application) : AndroidViewModel(application) {
                 WeekDay(d, null, null)
             } else {
                 val ds = start(d)
-                val a = store.aggregate(ds, ds + 86_400)
+                val a = store.aggregate(ds, start(d.plusDays(1)))
                 val summary = store.summary(ds - 3 * 3600, ds + 3 * 3600)
                 val totals = DailyTotals.resolve(a.steps, a.activeKcal, a.activeKcalFloor, summary?.toSummaryCounters())
                 // Null, not 0, for a day with nothing synced, so the chart can say "nothing recorded".
@@ -258,14 +259,14 @@ class TodayViewModel(application: Application) : AndroidViewModel(application) {
         val allWorkouts = store.workoutsBetween(s, e)
         val sleeps = store.sleeps(s - 86_400, e)
         val endingToday = sleeps.filter { Instant.ofEpochSecond(it.end).atZone(zone).toLocalDate() == date }
-        val night = (endingToday.filter { !it.nap }.ifEmpty { endingToday }).maxByOrNull { it.end - it.start }
+        val night = (endingToday.filter { !SleepScores.isNap(it) }.ifEmpty { endingToday }).maxByOrNull { it.end - it.start }
         val nightData = night?.let { SleepNight(it, store.stages(it.start)) }
         return DayExtras(
             date = date,
             inputs = inputs(date, allWorkouts, sleeps),
             workouts = allWorkouts.filter { it.start in s until e }.sortedBy { it.start },
             night = nightData,
-            nightScore = nightData?.let { club.touchtech.openmemeband.health.SleepScores.of(store, it.session, it.stages) },
+            nightScore = nightData?.let { SleepScores.of(store, it.session, it.stages) },
             readiness = ReadinessCalc.days(store, listOf(date), zone).firstOrNull(),
         )
     }
