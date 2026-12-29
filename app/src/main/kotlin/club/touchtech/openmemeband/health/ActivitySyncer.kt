@@ -125,6 +125,7 @@ class ActivitySyncer(
         if (prefs.getInt("training_backfill", 0) < 1) trainingBackfill()
         if (prefs.getInt("subtype7_cleanup", 0) < 1) subtype7Cleanup()
         if (prefs.getInt("sleep_replay", 0) < SLEEP_REPLAY) sleepReplay()
+        if (prefs.getInt("sleep_details_backfill", 0) < SLEEP_DETAILS_BACKFILL) sleepDetailsBackfill()
     }
 
     /**
@@ -233,6 +234,31 @@ class ActivitySyncer(
                 LogBook.w("Activity: sleep replay: ${tally.failed} files failed; trying again next launch")
             }
             if (tally.parsed > 0) store.notifyChanged()
+        }
+    }
+
+    /**
+     * Once per [SLEEP_DETAILS_BACKFILL] revision: fills the new sleep timing/efficiency details and v6 band
+     * HRV columns from stored all-day sleep raw files without needing a sync.
+     */
+    private fun sleepDetailsBackfill() {
+        var files = 0
+        var updated = 0
+        val result = runCatching {
+            store.allDaySleepRawFiles().forEach { file ->
+                val sessions = runCatching { SleepParsers.parse(file)?.value }.getOrNull() ?: return@forEach
+                files++
+                sessions.forEach { s ->
+                    val stored = SleepIngest.run { s.toStore() }
+                    if (store.backfillSleepDetails(stored)) updated++
+                }
+            }
+        }
+        result.onFailure { LogBook.w("Activity: sleep details backfill failed", it) }
+        if (result.isSuccess) {
+            prefs.edit { putInt("sleep_details_backfill", SLEEP_DETAILS_BACKFILL) }
+            LogBook.i("Activity: sleep details backfill: $files sleep files, $updated sleeps updated")
+            if (updated > 0) store.notifyChanged()
         }
     }
 
@@ -385,6 +411,9 @@ class ActivitySyncer(
 
         /** Raise when a parser fix makes more stored sleep files readable. */
         const val SLEEP_REPLAY = 1
+
+        /** 2: also fills nights that a build without the detail columns stored after an earlier backfill. */
+        const val SLEEP_DETAILS_BACKFILL = 2
         const val LIST_TIMEOUT_MS = 20_000L
         const val FILE_TIMEOUT_MS = 10_000L
         const val SUBTYPE_PROFILE = 5
