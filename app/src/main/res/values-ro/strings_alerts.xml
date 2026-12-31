@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Alerts & calls, the app picker, app rules, quick replies and favourite contacts. -->
+<!-- Alerts & calls, apps and their rules, held back, quick replies and favourite contacts. -->
 <resources>
     <string name="alerts_title">Alerte și apeluri</string>
 
@@ -13,24 +13,41 @@
         <item quantity="other">%1$d de aplicații</item>
     </plurals>
     <string name="alerts_no_apps">Nicio aplicație încă</string>
+    <string name="alerts_apps_and_rules">Aplicații și reguli</string>
 
     <!-- Sections -->
+    <string name="alerts_notifications_section">Notificări</string>
     <string name="alerts_when_to_buzz">Când să vibreze</string>
+    <string name="alerts_when_to_buzz_always">Oricând</string>
+    <string name="alerts_when_to_buzz_screen_off">Ecran oprit</string>
+    <string name="alerts_when_to_buzz_quiet">Liniște %1$s–%2$s</string>
+    <string name="alerts_when_to_buzz_dnd">Nu deranja</string>
+    <string name="alerts_when_to_buzz_silent">Fără cele silențioase</string>
+    <string name="alerts_when_to_buzz_except">cu excepția %1$s</string>
+    <string name="alerts_stay_quiet">Păstrează liniștea</string>
+    <string name="alerts_let_through">Lasă mereu să treacă</string>
+    <string name="alerts_let_through_add">Adaugă aplicație</string>
+    <string name="alerts_let_through_none">Aceste aplicații vibrează chiar și când brățara păstrează liniștea</string>
+    <string name="alerts_let_through_no_more">Toate aplicațiile trimise pe brățară sunt deja aici.</string>
+    <string name="alerts_let_through_remove">Nu mai lăsa mereu %1$s să treacă</string>
+    <string name="alerts_behavior_band">Pe brățară</string>
     <string name="alerts_screen_off">Doar când ecranul este stins</string>
     <string name="alerts_screen_off_sub">Omite cât timp folosești telefonul</string>
     <string name="alerts_clear_phone">Șterge și de pe telefon</string>
     <string name="alerts_clear_phone_sub">Dacă o închizi de pe brățară, dispare și de aici</string>
     <string name="alerts_quiet">Ore de liniște</string>
-    <string name="alerts_quiet_sub">%1$s – %2$s · aplicațiile prioritare trec totuși</string>
-    <string name="alerts_quiet_off_sub">Aplicațiile prioritare trec totuși</string>
+    <string name="alerts_quiet_sub">Nimic nu vibrează între aceste ore</string>
     <string name="alerts_follow_dnd">Urmează Nu deranja</string>
-    <string name="alerts_follow_dnd_sub">Aplicațiile prioritare trec totuși</string>
+    <string name="alerts_follow_dnd_sub">Liniște cât timp și telefonul e silențios</string>
     <string name="alerts_light_up">Aprinde ecranul la notificări</string>
     <string name="alerts_light_up_sub">Ecranul brățării se aprinde când sosește una</string>
+    <string name="alerts_skip_silent">Omite notificările silențioase</string>
+    <string name="alerts_skip_silent_sub">Dezactivează canalele silențioase în toate aplicațiile</string>
     <string name="alerts_from">De la</string>
     <string name="alerts_until">Până la</string>
-    <string name="alerts_app_rules">Reguli pe aplicații</string>
     <string name="alerts_calls">Apeluri</string>
+    <string name="alerts_calls_summary_on">Activat</string>
+    <string name="alerts_calls_summary_answer">răspunde de pe brățară</string>
     <string name="alerts_calls_on">Afișează apelurile primite</string>
     <string name="alerts_calls_on_sub">Apelantul pe brățară, cu respingere și dezactivare sunet</string>
     <string name="alerts_calls_no_log">Fără acces la jurnalul de apeluri, brățara arată „?” în locul apelantului.</string>
@@ -73,31 +90,84 @@
     <string name="alerts_favourites_none">Niciun contact favorit cu număr de telefon</string>
     <string name="alerts_allow">Permite</string>
 
-    <!-- App picker -->
-    <string name="alerts_picker_title">Alege aplicații</string>
-    <string name="alerts_picker_chosen">%1$d alese</string>
+    <!-- Apps -->
+    <plurals name="alerts_apps_sending">
+        <item quantity="one">%1$d aplicație trimite pe brățară</item>
+        <item quantity="few">%1$d aplicații trimit pe brățară</item>
+        <item quantity="other">%1$d de aplicații trimit pe brățară</item>
+    </plurals>
+    <string name="alerts_apps_on">Activate</string>
+    <string name="alerts_apps_switch">Trimite %1$s pe brățară</string>
     <string name="alerts_picker_done">Gata</string>
-    <string name="alerts_picker_close">Închide</string>
     <string name="alerts_picker_search">Caută aplicații</string>
-    <string name="alerts_picker_selected">Selectate</string>
     <string name="alerts_picker_recent">Au trimis notificări recent</string>
-    <string name="alerts_picker_all">Toate aplicațiile</string>
+    <string name="alerts_picker_all">Toate celelalte aplicații</string>
     <string name="alerts_picker_none">Nu se potrivește nicio aplicație.</string>
     <string name="alerts_picker_rules">Reguli pentru %1$s</string>
 
     <!-- App rules -->
-    <string name="alerts_rules_title">Reguli pentru %1$s</string>
-    <string name="alerts_rules_in_short">Pe scurt</string>
-    <string name="alerts_rules_none">Fără reguli: tot ce vine de la această aplicație merge pe brățară</string>
-    <string name="alerts_rules_only">Trimite doar dacă conține</string>
-    <string name="alerts_rules_never">Nu trimite niciodată dacă conține</string>
-    <string name="alerts_rules_add_word">Adaugă cuvânt, separă cu virgulă</string>
+    <string name="alerts_rules_shared_title">Toate aplicațiile</string>
+    <string name="alerts_rules_shared_sub">Aplicațiile urmează aceste reguli dacă nu le schimbi</string>
+    <string name="alerts_rules_app_sub">Urmează „Toate aplicațiile” până schimbi ceva</string>
+    <string name="alerts_rules_app_off">%1$s nu se trimite pe brățară.</string>
+    <string name="alerts_rules_app_turn_on">Pornește</string>
+    <string name="alerts_rules_same">La fel ca toate aplicațiile</string>
+    <string name="alerts_rules_from_all">%1$s · de la toate aplicațiile</string>
+    <string name="alerts_rules_follow_all">Readu totul la „Toate aplicațiile”</string>
+    <string name="alerts_rules_clear">Șterge toate regulile</string>
+    <string name="alerts_rules_through_section">Ce trece</string>
+    <string name="alerts_rules_wrist_section">La încheietură</string>
+    <string name="alerts_rules_chat_type">Conversații</string>
+    <string name="alerts_rules_chat_all">Toate conversațiile</string>
+    <string name="alerts_rules_chat_direct">Doar mesaje directe</string>
+    <string name="alerts_rules_chat_groups">Doar grupuri</string>
+    <string name="alerts_rules_chat_direct_sub">Omite conversațiile de grup. Tot ce nu e conversație ajunge în continuare.</string>
+    <string name="alerts_rules_chat_groups_sub">Omite mesajele directe și tot restul</string>
+    <string name="alerts_rules_chat_note">Funcționează doar în aplicațiile care îi spun telefonului ce conversații sunt grupuri. În celelalte, mesajele de grup sunt tratate ca mesaje directe.</string>
+    <string name="alerts_rules_channels">Canale de notificări</string>
+    <string name="alerts_rules_channels_all">Toate active</string>
+    <string name="alerts_rules_channels_off">%1$d dezactivate</string>
+    <string name="alerts_rules_channels_only">Doar %1$d active</string>
+    <string name="alerts_rules_channels_none">Toate dezactivate</string>
+    <string name="alerts_rules_channels_summary">Canale: %1$s</string>
+    <string name="alerts_rules_channels_silent_on">Canale silențioase active: %1$d</string>
+    <string name="alerts_rules_words">Cuvinte</string>
+    <string name="alerts_rules_words_none">Niciun filtru de cuvinte</string>
+    <string name="alerts_rules_words_never">niciodată %1$s</string>
+    <string name="alerts_rules_words_only">doar %1$s</string>
+    <string name="alerts_rules_never">Nu trimite niciodată</string>
+    <string name="alerts_rules_only">Trimite doar</string>
+    <string name="alerts_rules_never_sub">O notificare care conține oricare dintre acestea este reținută.</string>
+    <string name="alerts_rules_only_sub">O notificare trebuie să conțină cel puțin unul dintre acestea ca să fie trimisă.</string>
+    <string name="alerts_rules_add">Adaugă</string>
+    <string name="alerts_rules_add_word">Adaugă cuvinte</string>
+    <string name="alerts_rules_add_regex">Adaugă un regex</string>
     <string name="alerts_rules_remove_word">Elimină %1$s</string>
-    <string name="alerts_rules_priority">Prioritar</string>
-    <string name="alerts_rules_priority_sub">Trece de orele de liniște, Nu deranja și omiterea cu ecranul aprins</string>
-    <string name="alerts_rules_title_only">Doar titlul</string>
-    <string name="alerts_rules_title_only_sub">Arată de la cine este, nu și mesajul</string>
+    <string name="alerts_rules_words_hint">Separă cuvintele prin virgule. Majusculele nu contează.</string>
+    <string name="alerts_rules_regex_hint">Caută oriunde în text, de exemplu otp|code. Folosește \\bsale\\b pentru un cuvânt întreg. Majusculele nu contează.</string>
+    <string name="alerts_rules_regex_invalid">Acest regex nu este valid. Verifică parantezele și barele.</string>
+    <string name="alerts_rules_regex_long">Folosește sub %1$d caractere.</string>
+    <string name="alerts_rules_regex_everything">Se potrivește cu orice notificare.</string>
+    <string name="alerts_rules_regex_slow">Durează prea mult de verificat. Încearcă un regex mai simplu.</string>
+    <string name="alerts_rules_scope">Caută în</string>
+    <string name="alerts_rules_scope_any">Oriunde</string>
+    <string name="alerts_rules_scope_title">Titlu</string>
+    <string name="alerts_rules_scope_body">Mesaj</string>
+    <string name="alerts_rules_display">Ce apare pe brățară</string>
+    <string name="alerts_rules_display_full">Mesajul complet</string>
+    <string name="alerts_rules_display_title">Doar titlul</string>
+    <string name="alerts_rules_display_app">Doar numele aplicației</string>
+    <string name="alerts_rules_display_full_sub">Expeditorul și mesajul</string>
+    <string name="alerts_rules_display_title_sub">De la cine este, fără mesaj</string>
+    <string name="alerts_rules_display_app_sub">„Ai o notificare de la …”</string>
+    <string name="alerts_rules_hidden_body">Ai o notificare de la %1$s</string>
+    <string name="alerts_rules_buzzing">Vibrare</string>
+    <string name="alerts_rules_buzz_every">La fiecare mesaj</string>
+    <string name="alerts_rules_buzz_minute">Cel mult o dată pe minut</string>
+    <string name="alerts_rules_buzz_gap">Cel mult o dată la %1$s</string>
+    <string name="alerts_rules_buzz_again">din nou de %1$d× la %2$d min</string>
     <string name="alerts_rules_cooldown">Vibrează cel mult o dată la</string>
+    <string name="alerts_rules_cooldown_sub">Mesajele dintre timp ajung totuși, odată cu următoarea vibrare.</string>
     <string name="alerts_rules_repeat">Vibrează din nou cât e necitită</string>
     <string name="alerts_rules_every">La fiecare</string>
     <string name="alerts_rules_up_to">Până la</string>
@@ -110,13 +180,47 @@
     </plurals>
     <string name="alerts_rules_decrease">Mai puțin</string>
     <string name="alerts_rules_increase">Mai mult</string>
-    <string name="alerts_rules_clear">Șterge toate regulile</string>
-    <string name="alerts_rules_s_repeat">repetă de %1$d× la %2$d min</string>
-    <string name="alerts_rules_s_only">doar cu %1$d cuvinte</string>
-    <string name="alerts_rules_s_never">niciodată cu %1$d cuvinte</string>
-    <string name="alerts_rules_s_cooldown">cel mult la %1$s</string>
-    <string name="alerts_rules_s_title_only">doar titlul</string>
-    <string name="alerts_rules_s_priority">prioritar</string>
+    <string name="alerts_rules_priority_sub">Vibrează chiar și când brățara păstrează liniștea</string>
+
+    <!-- The sample notification on an app’s rules -->
+    <string name="alerts_preview_app">Numele aplicației</string>
+    <string name="alerts_preview_message">Rămâne stabilit prânzul?</string>
+    <string name="alerts_preview_title">Comanda ta este pe drum</string>
+    <string name="alerts_preview_body">Ajunge azi până la ora 18</string>
+    <string name="alerts_preview_description">Pe brățară: %1$s. %2$s</string>
+
+    <!-- Held back -->
+    <string name="alerts_held_title">Reținute</string>
+    <string name="alerts_held_sub">De ce o notificare nu a ajuns pe brățară</string>
+    <string name="alerts_held_none_today">Nimic azi</string>
+    <string name="alerts_held_count_today">%1$d azi</string>
+    <string name="alerts_held_today">Azi</string>
+    <string name="alerts_held_earlier">Mai devreme</string>
+    <string name="alerts_held_change">Schimbă</string>
+    <string name="alerts_held_channel">Canalul este dezactivat</string>
+    <string name="alerts_held_chat">Tip de conversație netrimis</string>
+    <string name="alerts_held_words">Filtru de cuvinte</string>
+    <string name="alerts_held_screen">Foloseai telefonul</string>
+    <string name="alerts_held_silent">Silențioasă pe telefon</string>
+    <string name="alerts_held_cooldown">Așteaptă următoarea vibrare</string>
+    <string name="alerts_held_disconnected">Brățara nu era conectată</string>
+    <string name="alerts_held_empty">Nimic reținut de la pornirea aplicației. Aici rămân doar aplicația și motivul, niciodată mesajul.</string>
+    <string name="alerts_held_disconnected_note">Când brățara se reconectează, primește cel mult 5 dintre cele din ultimele 10 minute pe care nu le-ai citit.</string>
+    <string name="alerts_held_cooldown_note">Mesajele care așteaptă următoarea vibrare ajung totuși, dacă nu le citești înainte.</string>
+
+    <!-- App channels -->
+    <string name="alerts_channels_title">Canale</string>
+    <string name="alerts_channels_intro">Aplicațiile își împart notificările pe canale. Dezactivează-le pe cele pe care nu le vrei pe brățară.</string>
+    <string name="alerts_channels_new">Canale noi</string>
+    <string name="alerts_channels_new_sub">Canale pe care %1$s nu le-a folosit încă</string>
+    <string name="alerts_channels_search">Caută canale</string>
+    <string name="alerts_channels_companion_hint">Ca să încarci toate canalele acum, activează „%1$s”. Altfel, apar aici pe măsură ce sosesc notificări.</string>
+    <string name="alerts_channels_empty">Niciun canal văzut încă pentru această aplicație.</string>
+    <string name="alerts_channels_none">Niciun canal nu se potrivește.</string>
+    <string name="alerts_channels_silent">Silențios pe telefon</string>
+    <string name="alerts_channels_muted_phone">Dezactivat pe telefon</string>
+    <string name="alerts_channels_saved_missing">Salvate (nevăzute recent)</string>
+    <string name="alerts_channels_clear">Activează toate canalele</string>
 
     <!-- Quick replies -->
     <string name="alerts_qr_sub">Alege unul pe brățară în timpul unui apel: apelantul îl primește prin SMS, iar apelul se încheie.</string>
@@ -184,15 +288,6 @@
     <string name="alerts_state_not_offered">Nu este oferit de această brățară</string>
     <string name="alerts_state_no_answer">Brățara nu a răspuns</string>
     <string name="alerts_state_no_answer_sub">Ocupată sau în afara razei</string>
-
-    <!-- Per-app rules -->
-    <string name="alerts_rules_row_title">Reguli pe aplicații</string>
-    <string name="alerts_rules_row_default">%1$s · toate cu setări implicite</string>
-    <string name="alerts_rules_row_custom">%1$s · %2$d personalizate</string>
-    <string name="alerts_rules_list_custom">Reguli personalizate</string>
-    <string name="alerts_rules_list_default">Cu setări implicite</string>
-    <string name="alerts_rules_list_empty">Alege mai întâi aplicații pentru a seta reguli individuale.</string>
-    <string name="alerts_rules_list_search">Caută aplicații permise</string>
 
     <!-- Band call quick-reply & calendar fallbacks -->
     <!-- Shown on the band's incoming call quick-reply list; resolved in the band's language. -->

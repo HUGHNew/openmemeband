@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Alerts & calls, the app picker, app rules, quick replies and favourite contacts. -->
+<!-- Alerts & calls, apps and their rules, held back, quick replies and favourite contacts. -->
 <resources>
     <string name="alerts_title">Alertas y llamadas</string>
 
@@ -12,24 +12,41 @@
         <item quantity="other">%1$d apps</item>
     </plurals>
     <string name="alerts_no_apps">Aún no hay apps</string>
+    <string name="alerts_apps_and_rules">Apps y reglas</string>
 
     <!-- Sections -->
+    <string name="alerts_notifications_section">Notificaciones</string>
     <string name="alerts_when_to_buzz">Cuándo vibrar</string>
+    <string name="alerts_when_to_buzz_always">En cualquier momento</string>
+    <string name="alerts_when_to_buzz_screen_off">Pantalla apagada</string>
+    <string name="alerts_when_to_buzz_quiet">Silencio %1$s–%2$s</string>
+    <string name="alerts_when_to_buzz_dnd">No molestar</string>
+    <string name="alerts_when_to_buzz_silent">Omitir silenciosas</string>
+    <string name="alerts_when_to_buzz_except">salvo %1$s</string>
+    <string name="alerts_stay_quiet">Mantener en silencio</string>
+    <string name="alerts_let_through">Dejar pasar siempre</string>
+    <string name="alerts_let_through_add">Añadir app</string>
+    <string name="alerts_let_through_none">Estas apps vibran aunque la pulsera esté en silencio</string>
+    <string name="alerts_let_through_no_more">Todas las apps que envías a la pulsera ya están aquí.</string>
+    <string name="alerts_let_through_remove">Dejar de permitir siempre %1$s</string>
+    <string name="alerts_behavior_band">En la pulsera</string>
     <string name="alerts_screen_off">Solo con la pantalla apagada</string>
     <string name="alerts_screen_off_sub">Omitir mientras usas el teléfono</string>
     <string name="alerts_clear_phone">Descartar también en el teléfono</string>
     <string name="alerts_clear_phone_sub">Descartar en la pulsera la borra aquí</string>
     <string name="alerts_quiet">Horas de silencio</string>
-    <string name="alerts_quiet_sub">%1$s – %2$s · las apps prioritarias siguen llegando</string>
-    <string name="alerts_quiet_off_sub">Las apps prioritarias siguen llegando</string>
+    <string name="alerts_quiet_sub">Nada vibra entre estas horas</string>
     <string name="alerts_follow_dnd">Seguir No molestar</string>
-    <string name="alerts_follow_dnd_sub">Las apps prioritarias siguen llegando</string>
+    <string name="alerts_follow_dnd_sub">En silencio mientras lo esté el teléfono</string>
     <string name="alerts_light_up">Encender pantalla con notificaciones</string>
     <string name="alerts_light_up_sub">La pantalla de la pulsera se enciende cuando llega una</string>
+    <string name="alerts_skip_silent">Omitir notificaciones silenciosas</string>
+    <string name="alerts_skip_silent_sub">Desactiva los canales silenciosos en todas las apps</string>
     <string name="alerts_from">Desde</string>
     <string name="alerts_until">Hasta</string>
-    <string name="alerts_app_rules">Reglas por app</string>
     <string name="alerts_calls">Llamadas</string>
+    <string name="alerts_calls_summary_on">Activado</string>
+    <string name="alerts_calls_summary_answer">contestar desde la pulsera</string>
     <string name="alerts_calls_on">Mostrar llamadas entrantes</string>
     <string name="alerts_calls_on_sub">Quién llama en la pulsera, con rechazar y silenciar</string>
     <string name="alerts_calls_no_log">Sin acceso al registro de llamadas, la pulsera muestra “?” en lugar de quién llama.</string>
@@ -69,31 +86,83 @@
     <string name="alerts_favourites_none">No hay contactos destacados con número</string>
     <string name="alerts_allow">Permitir</string>
 
-    <!-- App picker -->
-    <string name="alerts_picker_title">Elegir apps</string>
-    <string name="alerts_picker_chosen">%1$d elegidas</string>
+    <!-- Apps -->
+    <plurals name="alerts_apps_sending">
+        <item quantity="one">%1$d app envía a la pulsera</item>
+        <item quantity="other">%1$d apps envían a la pulsera</item>
+    </plurals>
+    <string name="alerts_apps_on">Activadas</string>
+    <string name="alerts_apps_switch">Enviar %1$s a la pulsera</string>
     <string name="alerts_picker_done">Listo</string>
-    <string name="alerts_picker_close">Cerrar</string>
     <string name="alerts_picker_search">Buscar apps</string>
-    <string name="alerts_picker_selected">Seleccionadas</string>
     <string name="alerts_picker_recent">Notificaron hace poco</string>
-    <string name="alerts_picker_all">Todas las apps</string>
+    <string name="alerts_picker_all">Todas las demás apps</string>
     <string name="alerts_picker_none">Ninguna app coincide.</string>
     <string name="alerts_picker_rules">Reglas para %1$s</string>
 
     <!-- App rules -->
-    <string name="alerts_rules_title">Reglas de %1$s</string>
-    <string name="alerts_rules_in_short">En resumen</string>
-    <string name="alerts_rules_none">Sin reglas: todo lo de esta app va a la pulsera</string>
-    <string name="alerts_rules_only">Enviar solo si contiene</string>
-    <string name="alerts_rules_never">No enviar nunca si contiene</string>
-    <string name="alerts_rules_add_word">Añade palabra, separada por coma</string>
+    <string name="alerts_rules_shared_title">Todas las apps</string>
+    <string name="alerts_rules_shared_sub">Las apps siguen esto salvo que las cambies</string>
+    <string name="alerts_rules_app_sub">Sigue «Todas las apps» hasta que cambies algo</string>
+    <string name="alerts_rules_app_off">%1$s no se envía a la pulsera.</string>
+    <string name="alerts_rules_app_turn_on">Activar</string>
+    <string name="alerts_rules_same">Igual que todas las apps</string>
+    <string name="alerts_rules_from_all">%1$s · de todas las apps</string>
+    <string name="alerts_rules_follow_all">Volver a seguir a todas las apps</string>
+    <string name="alerts_rules_clear">Borrar todas las reglas</string>
+    <string name="alerts_rules_through_section">Qué se envía</string>
+    <string name="alerts_rules_wrist_section">En tu muñeca</string>
+    <string name="alerts_rules_chat_type">Chats</string>
+    <string name="alerts_rules_chat_all">Todos los chats</string>
+    <string name="alerts_rules_chat_direct">Solo mensajes directos</string>
+    <string name="alerts_rules_chat_groups">Solo grupos</string>
+    <string name="alerts_rules_chat_direct_sub">Omite los chats de grupo. Lo que no es un chat sigue llegando.</string>
+    <string name="alerts_rules_chat_groups_sub">Omite los mensajes directos y todo lo demás</string>
+    <string name="alerts_rules_chat_note">Solo funciona con apps que indican al teléfono qué chats son grupos. En las demás, los mensajes de grupo cuentan como mensajes directos.</string>
+    <string name="alerts_rules_channels">Canales de notificación</string>
+    <string name="alerts_rules_channels_all">Todos activados</string>
+    <string name="alerts_rules_channels_off">%1$d desactivados</string>
+    <string name="alerts_rules_channels_only">Solo %1$d activados</string>
+    <string name="alerts_rules_channels_none">Todos desactivados</string>
+    <string name="alerts_rules_channels_summary">Canales: %1$s</string>
+    <string name="alerts_rules_channels_silent_on">Canales silenciosos activados: %1$d</string>
+    <string name="alerts_rules_words">Palabras</string>
+    <string name="alerts_rules_words_none">Sin filtros de palabras</string>
+    <string name="alerts_rules_words_never">nunca %1$s</string>
+    <string name="alerts_rules_words_only">solo %1$s</string>
+    <string name="alerts_rules_never">No enviar nunca</string>
+    <string name="alerts_rules_only">Enviar solo</string>
+    <string name="alerts_rules_never_sub">Una notificación con cualquiera de estas se retiene.</string>
+    <string name="alerts_rules_only_sub">Una notificación necesita al menos una de estas para enviarse.</string>
+    <string name="alerts_rules_add">Añadir</string>
+    <string name="alerts_rules_add_word">Añadir palabras</string>
+    <string name="alerts_rules_add_regex">Añadir una regex</string>
     <string name="alerts_rules_remove_word">Quitar %1$s</string>
-    <string name="alerts_rules_priority">Prioritaria</string>
-    <string name="alerts_rules_priority_sub">Se salta las horas de silencio, No molestar y la pausa con pantalla encendida</string>
-    <string name="alerts_rules_title_only">Solo título</string>
-    <string name="alerts_rules_title_only_sub">Muestra quién escribe, no el mensaje</string>
+    <string name="alerts_rules_words_hint">Separa las palabras con comas. Da igual usar mayúsculas.</string>
+    <string name="alerts_rules_regex_hint">Busca en todo el texto, como otp|code. Usa \\bsale\\b para una palabra completa. Da igual usar mayúsculas.</string>
+    <string name="alerts_rules_regex_invalid">Esta regex no es válida. Revisa los paréntesis y las barras.</string>
+    <string name="alerts_rules_regex_long">Usa menos de %1$d caracteres.</string>
+    <string name="alerts_rules_regex_everything">Esto coincide con todas las notificaciones.</string>
+    <string name="alerts_rules_regex_slow">Tarda demasiado en comprobarse. Prueba una regex más simple.</string>
+    <string name="alerts_rules_scope">Buscar en</string>
+    <string name="alerts_rules_scope_any">Todo</string>
+    <string name="alerts_rules_scope_title">Título</string>
+    <string name="alerts_rules_scope_body">Mensaje</string>
+    <string name="alerts_rules_display">Qué se ve en la pulsera</string>
+    <string name="alerts_rules_display_full">Mensaje completo</string>
+    <string name="alerts_rules_display_title">Solo título</string>
+    <string name="alerts_rules_display_app">Solo el nombre de la app</string>
+    <string name="alerts_rules_display_full_sub">El remitente y el mensaje</string>
+    <string name="alerts_rules_display_title_sub">De quién es, sin el mensaje</string>
+    <string name="alerts_rules_display_app_sub">«Tienes una notificación de …»</string>
+    <string name="alerts_rules_hidden_body">Tienes una notificación de %1$s</string>
+    <string name="alerts_rules_buzzing">Vibración</string>
+    <string name="alerts_rules_buzz_every">Con cada mensaje</string>
+    <string name="alerts_rules_buzz_minute">Como máximo una vez por minuto</string>
+    <string name="alerts_rules_buzz_gap">Como máximo cada %1$s</string>
+    <string name="alerts_rules_buzz_again">otra vez %1$d× cada %2$d min</string>
     <string name="alerts_rules_cooldown">Vibrar como máximo cada</string>
+    <string name="alerts_rules_cooldown_sub">Los mensajes intermedios también llegan, junto con la siguiente vibración.</string>
     <string name="alerts_rules_repeat">Volver a vibrar si no se lee</string>
     <string name="alerts_rules_every">Cada</string>
     <string name="alerts_rules_up_to">Hasta</string>
@@ -105,13 +174,47 @@
     </plurals>
     <string name="alerts_rules_decrease">Menos</string>
     <string name="alerts_rules_increase">Más</string>
-    <string name="alerts_rules_clear">Borrar todas las reglas</string>
-    <string name="alerts_rules_s_repeat">repetir %1$d× cada %2$d min</string>
-    <string name="alerts_rules_s_only">solo si %1$d palabras</string>
-    <string name="alerts_rules_s_never">nunca si %1$d palabras</string>
-    <string name="alerts_rules_s_cooldown">como máx. cada %1$s</string>
-    <string name="alerts_rules_s_title_only">solo título</string>
-    <string name="alerts_rules_s_priority">prioritaria</string>
+    <string name="alerts_rules_priority_sub">Vibra aunque la pulsera esté en silencio</string>
+
+    <!-- The sample notification on an app’s rules -->
+    <string name="alerts_preview_app">Nombre de la app</string>
+    <string name="alerts_preview_message">¿Sigue en pie la comida?</string>
+    <string name="alerts_preview_title">Tu pedido está en camino</string>
+    <string name="alerts_preview_body">Llega hoy antes de las 18:00</string>
+    <string name="alerts_preview_description">En la pulsera: %1$s. %2$s</string>
+
+    <!-- Held back -->
+    <string name="alerts_held_title">Retenidas</string>
+    <string name="alerts_held_sub">Por qué una notificación no llegó a la pulsera</string>
+    <string name="alerts_held_none_today">Nada hoy</string>
+    <string name="alerts_held_count_today">%1$d hoy</string>
+    <string name="alerts_held_today">Hoy</string>
+    <string name="alerts_held_earlier">Antes</string>
+    <string name="alerts_held_change">Cambiar</string>
+    <string name="alerts_held_channel">El canal está desactivado</string>
+    <string name="alerts_held_chat">Tipo de chat no enviado</string>
+    <string name="alerts_held_words">Filtro de palabras</string>
+    <string name="alerts_held_screen">Estabas usando el teléfono</string>
+    <string name="alerts_held_silent">Silenciosa en el teléfono</string>
+    <string name="alerts_held_cooldown">Espera a la siguiente vibración</string>
+    <string name="alerts_held_disconnected">La pulsera no estaba conectada</string>
+    <string name="alerts_held_empty">No se ha retenido nada desde que se inició la app. Aquí solo se guardan la app y el motivo, nunca el mensaje.</string>
+    <string name="alerts_held_disconnected_note">Cuando la pulsera se reconecta, recibe hasta 5 de los últimos 10 minutos que no hayas leído.</string>
+    <string name="alerts_held_cooldown_note">Los mensajes que esperan a la siguiente vibración llegan igualmente, salvo que los leas antes.</string>
+
+    <!-- App channels -->
+    <string name="alerts_channels_title">Canales</string>
+    <string name="alerts_channels_intro">Las apps ordenan sus notificaciones en canales. Desactiva los que no quieras en la pulsera.</string>
+    <string name="alerts_channels_new">Canales nuevos</string>
+    <string name="alerts_channels_new_sub">Canales que %1$s aún no ha usado</string>
+    <string name="alerts_channels_search">Buscar canales</string>
+    <string name="alerts_channels_companion_hint">Para cargar todos los canales ahora, activa «%1$s». Si no, irán apareciendo aquí a medida que lleguen notificaciones.</string>
+    <string name="alerts_channels_empty">Aún no se ha visto ningún canal de esta app.</string>
+    <string name="alerts_channels_none">Ningún canal coincide.</string>
+    <string name="alerts_channels_silent">Silencioso en el teléfono</string>
+    <string name="alerts_channels_muted_phone">Desactivado en el teléfono</string>
+    <string name="alerts_channels_saved_missing">Guardados (sin actividad reciente)</string>
+    <string name="alerts_channels_clear">Activar todos los canales</string>
 
     <!-- Quick replies -->
     <string name="alerts_qr_sub">Elige una en la pulsera durante una llamada: quien llama la recibe por SMS y la llamada finaliza.</string>
@@ -179,15 +282,6 @@
     <string name="alerts_state_not_offered">Esta pulsera no lo ofrece</string>
     <string name="alerts_state_no_answer">La pulsera no respondió</string>
     <string name="alerts_state_no_answer_sub">Ocupada o fuera de alcance</string>
-
-    <!-- Per-app rules -->
-    <string name="alerts_rules_row_title">Reglas por app</string>
-    <string name="alerts_rules_row_default">%1$s · todas con ajuste predeterminado</string>
-    <string name="alerts_rules_row_custom">%1$s · %2$d personalizadas</string>
-    <string name="alerts_rules_list_custom">Reglas personalizadas</string>
-    <string name="alerts_rules_list_default">Con ajuste predeterminado</string>
-    <string name="alerts_rules_list_empty">Elige apps primero para configurar reglas individuales.</string>
-    <string name="alerts_rules_list_search">Buscar apps permitidas</string>
 
     <!-- Band call quick-reply & calendar fallbacks -->
     <!-- Shown on the band's incoming call quick-reply list; resolved in the band's language. -->

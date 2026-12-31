@@ -21,7 +21,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -40,9 +39,6 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.features.FeatureState
 import club.touchtech.openmemeband.features.NotificationForwarder
-import club.touchtech.openmemeband.features.QuickReplies
-import club.touchtech.openmemeband.protocol.features.ScreenOnForNotifications
-import club.touchtech.openmemeband.protocol.features.SettingKind
 import club.touchtech.openmemeband.ui.components.NavRow
 import club.touchtech.openmemeband.ui.components.PillButton
 import club.touchtech.openmemeband.ui.components.PushedScreen
@@ -55,9 +51,6 @@ import club.touchtech.openmemeband.ui.lists.ListsEntryViewModel
 import club.touchtech.openmemeband.ui.lists.SosAlertsRow
 import club.touchtech.openmemeband.ui.nav.Route
 import club.touchtech.openmemeband.ui.nav.nav
-import club.touchtech.openmemeband.ui.settings.AskOnOpen
-import club.touchtech.openmemeband.ui.settings.rememberBandSetting
-import club.touchtech.openmemeband.ui.settings.rowNote
 import club.touchtech.openmemeband.ui.theme.Omb
 
 /** Notifications, calls, phone controls, calendar and contacts: everything the band is told about. */
@@ -66,6 +59,7 @@ fun AlertsScreen() {
     val viewModel: FeaturesViewModel = viewModel()
     val s by viewModel.settings.collectAsStateWithLifecycle()
     val replies by viewModel.quickReplies.collectAsStateWithLifecycle()
+    val held by viewModel.heldBack.collectAsStateWithLifecycle()
     val recent by viewModel.recentApps.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val navigator = nav
@@ -75,7 +69,6 @@ fun AlertsScreen() {
 
     val hasAccess = remember(resume, permTick) { NotificationForwarder.hasAccess(context) }
     val callsGranted = remember(resume, permTick) { context.granted(Manifest.permission.READ_PHONE_STATE) }
-    val numberGranted = remember(resume, permTick) { context.granted(Manifest.permission.READ_CALL_LOG) }
     val calendarGranted = remember(resume, permTick) { context.granted(Manifest.permission.READ_CALENDAR) }
     val contactsGranted = remember(resume, permTick) { context.granted(Manifest.permission.READ_CONTACTS) }
     val notificationsAllowed = remember(resume, permTick) { context.getSystemService(NotificationManager::class.java).areNotificationsEnabled() }
@@ -86,14 +79,9 @@ fun AlertsScreen() {
     val starred by produceState<Int?>(null, resume, permTick, s.favouritesOn) {
         value = if (s.favouritesOn && contactsGranted) viewModel.starredCount() else null
     }
-    var picking by remember { mutableStateOf<Boolean?>(null) }
-    var callPerms by remember { mutableStateOf(false) }
     val camera = rememberCameraRemote()
     val entries: ListsEntryViewModel = viewModel()
     val sosShown by entries.sosVisible.collectAsStateWithLifecycle()
-    val unsupported by viewModel.unsupportedSettings.collectAsStateWithLifecycle()
-    // Screen on for notifications is read for the first time only from here (spec-notifications-calls-find.md §1.8).
-    AskOnOpen(viewModel, SettingKind.SCREEN_ON_NOTIFICATIONS)
 
     PermissionSheets(perms) { perm, ok ->
         permTick++
@@ -116,108 +104,39 @@ fun AlertsScreen() {
                     viewModel.update { it.copy(notificationsOn = on) }
                 },
                 onAccess = { perms.ask(Perm.NOTIFICATION_ACCESS) },
-                onChoose = { navigator.push(Route.AppPicker) },
+                onChoose = { navigator.push(Route.Apps) },
             )
         }
 
-        section(R.string.alerts_when_to_buzz) {
+        section(R.string.alerts_notifications_section) {
             row {
-                SwitchListRow(stringResource(R.string.alerts_screen_off), stringResource(R.string.alerts_screen_off_sub), checked = s.skipWhenScreenOn, icon = R.drawable.ic_visibility_off) { on ->
-                    viewModel.update { it.copy(skipWhenScreenOn = on) }
-                }
-            }
-            row {
-                SwitchListRow(
-                    stringResource(R.string.alerts_clear_phone),
-                    stringResource(R.string.alerts_clear_phone_sub),
-                    checked = s.dismissOnPhone,
-                    icon = R.drawable.ic_check_circle,
-                    iconContainer = Omb.colors.mintContainer,
-                    iconContent = Omb.colors.onMintContainer,
-                ) { on -> viewModel.update { it.copy(dismissOnPhone = on) } }
-            }
-            row {
-                val q = s.quietHours
-                SwitchListRow(
-                    stringResource(R.string.alerts_quiet),
-                    if (q.enabled) stringResource(R.string.alerts_quiet_sub, clockText(q.startMinute), clockText(q.endMinute)) else stringResource(R.string.alerts_quiet_off_sub),
-                    checked = q.enabled,
+                NavRow(
+                    stringResource(R.string.alerts_when_to_buzz),
+                    whenToBuzzSummary(s),
                     icon = R.drawable.ic_bedtime,
                     iconContainer = Omb.colors.sunContainer,
                     iconContent = Omb.colors.onSunContainer,
-                ) { on -> viewModel.update { it.copy(quietHours = it.quietHours.copy(enabled = on)) } }
-            }
-            if (s.quietHours.enabled) {
-                row {
-                    Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        TimeField(stringResource(R.string.alerts_from), clockText(s.quietHours.startMinute), Modifier.weight(1f)) { picking = true }
-                        TimeField(stringResource(R.string.alerts_until), clockText(s.quietHours.endMinute), Modifier.weight(1f)) { picking = false }
-                    }
-                }
+                ) { navigator.push(Route.WhenToBuzz) }
             }
             row {
-                SwitchListRow(stringResource(R.string.alerts_follow_dnd), stringResource(R.string.alerts_follow_dnd_sub), checked = s.followPhoneDnd, icon = R.drawable.ic_notifications) { on ->
-                    viewModel.update { it.copy(followPhoneDnd = on) }
-                }
-            }
-            // A band setting: hidden until this band has answered its read.
-            if (SettingKind.SCREEN_ON_NOTIFICATIONS !in unsupported) row { ScreenOnRow(viewModel) }
-            val rulePackages = (s.allowedApps + s.appRules.keys).toList()
-            if (rulePackages.isNotEmpty()) {
-                row {
-                    val customCount = rulePackages.count { !s.ruleFor(it).isDefault }
-                    val apps = pluralStringResource(R.plurals.alerts_apps_count, rulePackages.size, rulePackages.size)
-                    NavRow(
-                        stringResource(R.string.alerts_rules_row_title),
-                        if (customCount == 0) stringResource(R.string.alerts_rules_row_default, apps) else stringResource(R.string.alerts_rules_row_custom, apps, customCount),
-                        icon = R.drawable.ic_tune,
-                        iconContainer = Omb.colors.sunContainer,
-                        iconContent = Omb.colors.onSunContainer,
-                    ) { navigator.push(Route.AppRulesList) }
-                }
+                val today = remember(held) { held.count { isToday(it.atMillis) } }
+                NavRow(
+                    stringResource(R.string.alerts_held_title),
+                    if (today == 0) stringResource(R.string.alerts_held_none_today) else stringResource(R.string.alerts_held_count_today, today),
+                    icon = R.drawable.ic_history,
+                ) { navigator.push(Route.HeldBack) }
             }
         }
 
         section(R.string.alerts_calls) {
             row {
-                SwitchListRow(
-                    stringResource(R.string.alerts_calls_on),
-                    stringResource(R.string.alerts_calls_on_sub),
-                    checked = s.callsOn && callsGranted,
+                NavRow(
+                    stringResource(R.string.alerts_calls),
+                    callsSummary(s.callsOn && callsGranted, s.answerFromBand, replies, viewModel),
                     icon = R.drawable.ic_phone,
                     iconContainer = Omb.colors.mintContainer,
                     iconContent = Omb.colors.onMintContainer,
-                ) { on -> if (on && !callsGranted) callPerms = true else viewModel.update { it.copy(callsOn = on) } }
-            }
-            if (s.callsOn && callsGranted && !numberGranted) {
-                row { HintRow(stringResource(R.string.alerts_calls_no_log), stringResource(R.string.alerts_allow)) { callPerms = true } }
-            }
-            row {
-                SwitchListRow(
-                    stringResource(R.string.alerts_calls_skip_in_use),
-                    stringResource(R.string.alerts_calls_skip_in_use_sub),
-                    checked = s.skipCallsWhenScreenOn,
-                    enabled = s.callsOn && callsGranted,
-                    icon = R.drawable.ic_visibility_off,
-                ) { on -> viewModel.update { it.copy(skipCallsWhenScreenOn = on) } }
-            }
-            row {
-                SwitchListRow(
-                    stringResource(R.string.alerts_answer),
-                    stringResource(R.string.alerts_answer_sub),
-                    checked = s.answerFromBand,
-                    enabled = s.callsOn && callsGranted,
-                    icon = R.drawable.ic_phone,
-                ) { on -> viewModel.setAnswerFromBand(on) }
-            }
-            row {
-                NavRow(
-                    stringResource(R.string.alerts_quick_replies),
-                    repliesSummary(replies, viewModel),
-                    icon = R.drawable.ic_sms,
-                    iconContainer = Omb.colors.sunContainer,
-                    iconContent = Omb.colors.onSunContainer,
-                ) { navigator.push(Route.QuickReplies) }
+                ) { navigator.push(Route.Calls) }
             }
         }
 
@@ -276,45 +195,25 @@ fun AlertsScreen() {
             if (sosShown) row { SosAlertsRow(entries) }
         }
     }
-
-    if (callPerms) {
-        CallPermissionSheet(
-            CallPerms.CALLS,
-            onPhoneAllowed = { viewModel.update { it.copy(callsOn = true) } },
-            onDone = {
-                callPerms = false
-                permTick++
-            },
-        )
-    }
-
-    picking?.let { start ->
-        val q = s.quietHours
-        TimePickerDialog(
-            minute = if (start) q.startMinute else q.endMinute,
-            onPick = { m ->
-                viewModel.update { it.copy(quietHours = if (start) it.quietHours.copy(startMinute = m) else it.quietHours.copy(endMinute = m)) }
-                picking = null
-            },
-            onDismiss = { picking = null },
-        )
-    }
 }
 
-/** Whether the band lights its screen for a notification: the band's own setting (Notification.7). */
+/** "Quiet 22:00–07:00 · Do Not Disturb · except WhatsApp", or "Any time". */
 @Composable
-private fun ScreenOnRow(viewModel: FeaturesViewModel) {
-    val (state, raw) = rememberBandSetting(SettingKind.SCREEN_ON_NOTIFICATIONS, viewModel)
-    val screen = raw?.let { ScreenOnForNotifications.read(it) }
-    SwitchListRow(
-        stringResource(R.string.alerts_light_up),
-        if (screen != null) stringResource(R.string.alerts_light_up_sub) else state.rowNote(),
-        checked = screen?.on == true,
-        enabled = screen != null,
-        icon = R.drawable.ic_light_mode,
-        iconContainer = Omb.colors.sunContainer,
-        iconContent = Omb.colors.onSunContainer,
-    ) { on -> if (raw != null) viewModel.writeSetting(SettingKind.SCREEN_ON_NOTIFICATIONS, ScreenOnForNotifications(on).applyTo(raw)) }
+private fun whenToBuzzSummary(s: FeatureState): String {
+    val context = LocalContext.current
+    val through = s.allowedApps.filter { s.appRules[it]?.priority == true }
+    val parts = buildList {
+        if (s.quietHours.enabled) add(stringResource(R.string.alerts_when_to_buzz_quiet, clockText(s.quietHours.startMinute), clockText(s.quietHours.endMinute)))
+        if (s.followPhoneDnd) add(stringResource(R.string.alerts_when_to_buzz_dnd))
+        if (s.skipWhenScreenOn) add(stringResource(R.string.alerts_when_to_buzz_screen_off))
+        if (isNotEmpty() && through.isNotEmpty()) {
+            val who = if (through.size == 1) context.appLabel(through.first()) else pluralStringResource(R.plurals.alerts_apps_count, through.size, through.size)
+            add(stringResource(R.string.alerts_when_to_buzz_except, who))
+        }
+        // Last, because the apps above aren't an exception to this one.
+        if (s.skipSilentNotifications) add(stringResource(R.string.alerts_when_to_buzz_silent))
+    }
+    return if (parts.isEmpty()) stringResource(R.string.alerts_when_to_buzz_always) else parts.joinToString(" · ")
 }
 
 /** An eyebrow over a rounded group; the eyebrow's own top padding makes the 20 dp gap between sections. */
@@ -335,18 +234,7 @@ internal fun Chevron() {
     Icon(painterResource(R.drawable.ic_chevron_right), null, Modifier.size(20.dp), tint = Omb.colors.textSecondary)
 }
 
-@Composable
-private fun repliesSummary(replies: QuickReplies?, viewModel: FeaturesViewModel): String = when {
-    replies == null -> stringResource(R.string.alerts_replies_not_read)
-    !replies.supported -> stringResource(R.string.alerts_replies_unsupported)
-    else -> {
-        val n = viewModel.smsRepliesFor(replies.replies).size
-        val count = pluralStringResource(R.plurals.alerts_replies_count, n, n)
-        if (replies.replies.any(viewModel::isAnswerReply)) stringResource(R.string.alerts_replies_answer_first, count) else count
-    }
-}
-
-/** The blue card on top: master switch, access state, chosen apps and "Choose apps". */
+/** The blue card on top: master switch, access state, chosen apps and "Apps & rules". */
 @Composable
 private fun Hero(
     s: FeatureState,
@@ -404,7 +292,7 @@ private fun Hero(
                 modifier = Modifier.weight(1f),
             )
             PillButton(
-                stringResource(R.string.feat_choose_apps),
+                stringResource(R.string.alerts_apps_and_rules),
                 onChoose,
                 Modifier.heightIn(min = 40.dp),
                 container = if (c.isDark) c.onPrimary else c.sunContainer,

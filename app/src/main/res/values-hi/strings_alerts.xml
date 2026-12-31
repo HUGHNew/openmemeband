@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Alerts & calls, the app picker, app rules, quick replies and favourite contacts. -->
+<!-- Alerts & calls, apps and their rules, held back, quick replies and favourite contacts. -->
 <resources>
     <string name="alerts_title">अलर्ट और कॉल</string>
 
@@ -12,24 +12,41 @@
         <item quantity="other">%1$d ऐप</item>
     </plurals>
     <string name="alerts_no_apps">अभी कोई ऐप नहीं</string>
+    <string name="alerts_apps_and_rules">ऐप और नियम</string>
 
     <!-- Sections -->
+    <string name="alerts_notifications_section">नोटिफ़िकेशन</string>
     <string name="alerts_when_to_buzz">कब वाइब्रेट करें</string>
+    <string name="alerts_when_to_buzz_always">कभी भी</string>
+    <string name="alerts_when_to_buzz_screen_off">स्क्रीन बंद होने पर</string>
+    <string name="alerts_when_to_buzz_quiet">शांत %1$s–%2$s</string>
+    <string name="alerts_when_to_buzz_dnd">डू नॉट डिस्टर्ब</string>
+    <string name="alerts_when_to_buzz_silent">साइलेंट छोड़ें</string>
+    <string name="alerts_when_to_buzz_except">%1$s को छोड़कर</string>
+    <string name="alerts_stay_quiet">शांत रहें</string>
+    <string name="alerts_let_through">हमेशा आने दें</string>
+    <string name="alerts_let_through_add">ऐप जोड़ें</string>
+    <string name="alerts_let_through_none">बैंड के शांत रहने पर भी ये ऐप वाइब्रेट करते हैं</string>
+    <string name="alerts_let_through_no_more">बैंड पर भेजे जाने वाले सभी ऐप पहले से यहां हैं।</string>
+    <string name="alerts_let_through_remove">%1$s को हमेशा आने देना बंद करें</string>
+    <string name="alerts_behavior_band">बैंड पर</string>
     <string name="alerts_screen_off">केवल स्क्रीन बंद होने पर</string>
     <string name="alerts_screen_off_sub">फ़ोन इस्तेमाल करते समय न भेजें</string>
     <string name="alerts_clear_phone">फ़ोन से भी हटाएं</string>
     <string name="alerts_clear_phone_sub">बैंड पर हटाने से यह यहां भी हट जाता है</string>
     <string name="alerts_quiet">शांत समय</string>
-    <string name="alerts_quiet_sub">%1$s – %2$s · प्राथमिकता वाले ऐप फिर भी आएंगे</string>
-    <string name="alerts_quiet_off_sub">प्राथमिकता वाले ऐप फिर भी आएंगे</string>
+    <string name="alerts_quiet_sub">इस समय के बीच कुछ भी वाइब्रेट नहीं करता</string>
     <string name="alerts_follow_dnd">डू नॉट डिस्टर्ब का पालन करें</string>
-    <string name="alerts_follow_dnd_sub">प्राथमिकता वाले ऐप फिर भी आएंगे</string>
+    <string name="alerts_follow_dnd_sub">फ़ोन के शांत रहने तक शांत</string>
     <string name="alerts_light_up">नोटिफ़िकेशन आने पर स्क्रीन जलाएं</string>
     <string name="alerts_light_up_sub">नोटिफ़िकेशन आने पर बैंड की स्क्रीन चालू हो जाती है</string>
+    <string name="alerts_skip_silent">साइलेंट नोटिफ़िकेशन छोड़ें</string>
+    <string name="alerts_skip_silent_sub">हर ऐप में साइलेंट चैनल बंद कर देता है</string>
     <string name="alerts_from">शुरू</string>
     <string name="alerts_until">समाप्त</string>
-    <string name="alerts_app_rules">ऐप नियम</string>
     <string name="alerts_calls">कॉल</string>
+    <string name="alerts_calls_summary_on">चालू</string>
+    <string name="alerts_calls_summary_answer">बैंड से कॉल उठाएं</string>
     <string name="alerts_calls_on">इनकमिंग कॉल दिखाएं</string>
     <string name="alerts_calls_on_sub">बैंड पर कॉलर का नाम, काटने और म्यूट करने के साथ</string>
     <string name="alerts_calls_no_log">कॉल लॉग एक्सेस के बिना बैंड कॉलर के बजाय “?” दिखाता है।</string>
@@ -69,31 +86,83 @@
     <string name="alerts_favourites_none">नंबर वाला कोई स्टार किया गया कॉन्टैक्ट नहीं</string>
     <string name="alerts_allow">अनुमति दें</string>
 
-    <!-- App picker -->
-    <string name="alerts_picker_title">ऐप चुनें</string>
-    <string name="alerts_picker_chosen">%1$d चुने गए</string>
+    <!-- Apps -->
+    <plurals name="alerts_apps_sending">
+        <item quantity="one">%1$d ऐप बैंड पर भेजता है</item>
+        <item quantity="other">%1$d ऐप बैंड पर भेजते हैं</item>
+    </plurals>
+    <string name="alerts_apps_on">चालू</string>
+    <string name="alerts_apps_switch">%1$s को बैंड पर भेजें</string>
     <string name="alerts_picker_done">हो गया</string>
-    <string name="alerts_picker_close">बंद करें</string>
     <string name="alerts_picker_search">ऐप खोजें</string>
-    <string name="alerts_picker_selected">चुने हुए</string>
     <string name="alerts_picker_recent">हाल में नोटिफ़िकेशन भेजने वाले</string>
-    <string name="alerts_picker_all">सभी ऐप</string>
+    <string name="alerts_picker_all">बाकी सभी ऐप</string>
     <string name="alerts_picker_none">कोई ऐप मेल नहीं खाया।</string>
     <string name="alerts_picker_rules">%1$s के लिए नियम</string>
 
     <!-- App rules -->
-    <string name="alerts_rules_title">%1$s नियम</string>
-    <string name="alerts_rules_in_short">संक्षेप में</string>
-    <string name="alerts_rules_none">कोई नियम नहीं: इस ऐप का हर नोटिफ़िकेशन बैंड पर जाता है</string>
-    <string name="alerts_rules_only">केवल तभी भेजें जब इसमें हो</string>
-    <string name="alerts_rules_never">कभी न भेजें अगर इसमें हो</string>
-    <string name="alerts_rules_add_word">शब्द जोड़ें, अलग करने के लिए कॉमा लगाएं</string>
+    <string name="alerts_rules_shared_title">सभी ऐप</string>
+    <string name="alerts_rules_shared_sub">जब तक आप न बदलें, ऐप यही सेटिंग अपनाते हैं</string>
+    <string name="alerts_rules_app_sub">जब तक आप कुछ न बदलें, “सभी ऐप” की सेटिंग अपनाता है</string>
+    <string name="alerts_rules_app_off">%1$s बैंड पर नहीं भेजा जाता।</string>
+    <string name="alerts_rules_app_turn_on">चालू करें</string>
+    <string name="alerts_rules_same">सभी ऐप जैसा</string>
+    <string name="alerts_rules_from_all">%1$s · सभी ऐप से</string>
+    <string name="alerts_rules_follow_all">सब कुछ वापस “सभी ऐप” जैसा करें</string>
+    <string name="alerts_rules_clear">सभी नियम साफ़ करें</string>
+    <string name="alerts_rules_through_section">क्या-क्या आएगा</string>
+    <string name="alerts_rules_wrist_section">आपकी कलाई पर</string>
+    <string name="alerts_rules_chat_type">चैट</string>
+    <string name="alerts_rules_chat_all">सभी चैट</string>
+    <string name="alerts_rules_chat_direct">केवल सीधे मैसेज</string>
+    <string name="alerts_rules_chat_groups">केवल ग्रुप</string>
+    <string name="alerts_rules_chat_direct_sub">ग्रुप चैट छोड़ता है। जो चैट नहीं है, वह फिर भी आता है।</string>
+    <string name="alerts_rules_chat_groups_sub">सीधे मैसेज और बाकी सब छोड़ता है</string>
+    <string name="alerts_rules_chat_note">यह सिर्फ़ उन ऐप में काम करता है जो फ़ोन को बताते हैं कि कौन-सी चैट ग्रुप हैं। बाकी ऐप में ग्रुप के मैसेज सीधे मैसेज माने जाते हैं।</string>
+    <string name="alerts_rules_channels">नोटिफ़िकेशन चैनल</string>
+    <string name="alerts_rules_channels_all">सभी चालू</string>
+    <string name="alerts_rules_channels_off">%1$d बंद</string>
+    <string name="alerts_rules_channels_only">केवल %1$d चालू</string>
+    <string name="alerts_rules_channels_none">सभी बंद</string>
+    <string name="alerts_rules_channels_summary">चैनल: %1$s</string>
+    <string name="alerts_rules_channels_silent_on">चालू साइलेंट चैनल: %1$d</string>
+    <string name="alerts_rules_words">शब्द</string>
+    <string name="alerts_rules_words_none">कोई शब्द फ़िल्टर नहीं</string>
+    <string name="alerts_rules_words_never">कभी नहीं %1$s</string>
+    <string name="alerts_rules_words_only">केवल %1$s</string>
+    <string name="alerts_rules_never">कभी न भेजें</string>
+    <string name="alerts_rules_only">केवल ये भेजें</string>
+    <string name="alerts_rules_never_sub">इनमें से कुछ भी होने पर नोटिफ़िकेशन रोक लिया जाता है।</string>
+    <string name="alerts_rules_only_sub">भेजे जाने के लिए नोटिफ़िकेशन में इनमें से कम से कम एक होना चाहिए।</string>
+    <string name="alerts_rules_add">जोड़ें</string>
+    <string name="alerts_rules_add_word">शब्द जोड़ें</string>
+    <string name="alerts_rules_add_regex">रेगेक्स जोड़ें</string>
     <string name="alerts_rules_remove_word">%1$s हटाएं</string>
-    <string name="alerts_rules_priority">प्राथमिकता</string>
-    <string name="alerts_rules_priority_sub">शांत समय, डू नॉट डिस्टर्ब और स्क्रीन-चालू स्किप के बावजूद आता है</string>
-    <string name="alerts_rules_title_only">केवल शीर्षक</string>
-    <string name="alerts_rules_title_only_sub">मैसेज नहीं, केवल भेजने वाले का नाम दिखाता है</string>
+    <string name="alerts_rules_words_hint">शब्दों को कॉमा से अलग करें। बड़े-छोटे अक्षरों से फ़र्क नहीं पड़ता।</string>
+    <string name="alerts_rules_regex_hint">टेक्स्ट में कहीं भी खोजता है, जैसे otp|code। पूरे शब्द के लिए \\bsale\\b लिखें। बड़े-छोटे अक्षरों से फ़र्क नहीं पड़ता।</string>
+    <string name="alerts_rules_regex_invalid">यह रेगेक्स सही नहीं है। ब्रैकेट और स्लैश जांचें।</string>
+    <string name="alerts_rules_regex_long">इसे %1$d अक्षरों से कम रखें।</string>
+    <string name="alerts_rules_regex_everything">यह हर नोटिफ़िकेशन से मेल खाता है।</string>
+    <string name="alerts_rules_regex_slow">इसे जांचने में बहुत समय लगता है। कोई आसान रेगेक्स आज़माएं।</string>
+    <string name="alerts_rules_scope">कहां खोजें</string>
+    <string name="alerts_rules_scope_any">कहीं भी</string>
+    <string name="alerts_rules_scope_title">शीर्षक</string>
+    <string name="alerts_rules_scope_body">मैसेज</string>
+    <string name="alerts_rules_display">बैंड पर क्या दिखे</string>
+    <string name="alerts_rules_display_full">पूरा मैसेज</string>
+    <string name="alerts_rules_display_title">केवल शीर्षक</string>
+    <string name="alerts_rules_display_app">केवल ऐप का नाम</string>
+    <string name="alerts_rules_display_full_sub">भेजने वाला और मैसेज</string>
+    <string name="alerts_rules_display_title_sub">किसने भेजा, मैसेज के बिना</string>
+    <string name="alerts_rules_display_app_sub">“आपके लिए … से एक नोटिफ़िकेशन है”</string>
+    <string name="alerts_rules_hidden_body">आपके लिए %1$s से एक नोटिफ़िकेशन है</string>
+    <string name="alerts_rules_buzzing">वाइब्रेशन</string>
+    <string name="alerts_rules_buzz_every">हर मैसेज पर</string>
+    <string name="alerts_rules_buzz_minute">अधिकतम मिनट में एक बार</string>
+    <string name="alerts_rules_buzz_gap">अधिकतम हर %1$s</string>
+    <string name="alerts_rules_buzz_again">हर %2$d मिनट में %1$d× फिर से</string>
     <string name="alerts_rules_cooldown">अधिकतम एक बार वाइब्रेट करें हर</string>
+    <string name="alerts_rules_cooldown_sub">बीच के मैसेज भी आते हैं, अगले वाइब्रेशन के साथ।</string>
     <string name="alerts_rules_repeat">अनपढ़ा रहने पर फिर से वाइब्रेट करें</string>
     <string name="alerts_rules_every">हर</string>
     <string name="alerts_rules_up_to">अधिकतम</string>
@@ -105,13 +174,47 @@
     </plurals>
     <string name="alerts_rules_decrease">कम</string>
     <string name="alerts_rules_increase">ज़्यादा</string>
-    <string name="alerts_rules_clear">सभी नियम साफ़ करें</string>
-    <string name="alerts_rules_s_repeat">हर %2$d मिनट में %1$d× दोहराएं</string>
-    <string name="alerts_rules_s_only">केवल %1$d शब्दों पर</string>
-    <string name="alerts_rules_s_never">%1$d शब्दों पर कभी नहीं</string>
-    <string name="alerts_rules_s_cooldown">अधिकतम हर %1$s</string>
-    <string name="alerts_rules_s_title_only">केवल शीर्षक</string>
-    <string name="alerts_rules_s_priority">प्राथमिकता</string>
+    <string name="alerts_rules_priority_sub">बैंड के शांत रहने पर भी वाइब्रेट करता है</string>
+
+    <!-- The sample notification on an app’s rules -->
+    <string name="alerts_preview_app">ऐप का नाम</string>
+    <string name="alerts_preview_message">आज लंच पक्का है न?</string>
+    <string name="alerts_preview_title">आपका ऑर्डर रास्ते में है</string>
+    <string name="alerts_preview_body">आज शाम 6 बजे तक पहुंचेगा</string>
+    <string name="alerts_preview_description">बैंड पर: %1$s। %2$s</string>
+
+    <!-- Held back -->
+    <string name="alerts_held_title">रोके गए</string>
+    <string name="alerts_held_sub">नोटिफ़िकेशन बैंड तक क्यों नहीं पहुंचा</string>
+    <string name="alerts_held_none_today">आज कुछ नहीं</string>
+    <string name="alerts_held_count_today">आज %1$d</string>
+    <string name="alerts_held_today">आज</string>
+    <string name="alerts_held_earlier">इससे पहले</string>
+    <string name="alerts_held_change">बदलें</string>
+    <string name="alerts_held_channel">चैनल बंद है</string>
+    <string name="alerts_held_chat">इस तरह की चैट नहीं भेजी जाती</string>
+    <string name="alerts_held_words">शब्द फ़िल्टर</string>
+    <string name="alerts_held_screen">आप फ़ोन इस्तेमाल कर रहे थे</string>
+    <string name="alerts_held_silent">फ़ोन पर साइलेंट</string>
+    <string name="alerts_held_cooldown">अगले वाइब्रेशन का इंतज़ार</string>
+    <string name="alerts_held_disconnected">बैंड कनेक्ट नहीं था</string>
+    <string name="alerts_held_empty">ऐप शुरू होने के बाद से कुछ नहीं रोका गया। यहां केवल ऐप और वजह रखी जाती है, मैसेज कभी नहीं।</string>
+    <string name="alerts_held_disconnected_note">दोबारा कनेक्ट होने पर बैंड को पिछले 10 मिनट के अधिकतम 5 अनपढ़े नोटिफ़िकेशन मिलते हैं।</string>
+    <string name="alerts_held_cooldown_note">अगले वाइब्रेशन का इंतज़ार कर रहे मैसेज फिर भी आते हैं, जब तक आप उन्हें पहले न पढ़ लें।</string>
+
+    <!-- App channels -->
+    <string name="alerts_channels_title">चैनल</string>
+    <string name="alerts_channels_intro">ऐप अपने नोटिफ़िकेशन चैनलों में बांटते हैं। जो बैंड पर नहीं चाहिए, उन्हें बंद करें।</string>
+    <string name="alerts_channels_new">नए चैनल</string>
+    <string name="alerts_channels_new_sub">वे चैनल जो %1$s ने अभी तक इस्तेमाल नहीं किए</string>
+    <string name="alerts_channels_search">चैनल खोजें</string>
+    <string name="alerts_channels_companion_hint">सभी चैनल अभी लोड करने के लिए “%1$s” चालू करें। नहीं तो नोटिफ़िकेशन आने पर वे यहां दिखेंगे।</string>
+    <string name="alerts_channels_empty">इस ऐप का अभी तक कोई चैनल नहीं दिखा।</string>
+    <string name="alerts_channels_none">कोई चैनल मेल नहीं खाता।</string>
+    <string name="alerts_channels_silent">फ़ोन पर साइलेंट</string>
+    <string name="alerts_channels_muted_phone">फ़ोन पर बंद</string>
+    <string name="alerts_channels_saved_missing">सहेजे गए (हाल में नहीं दिखे)</string>
+    <string name="alerts_channels_clear">सभी चैनल चालू करें</string>
 
     <!-- Quick replies -->
     <string name="alerts_qr_sub">कॉल के दौरान बैंड पर एक चुनें: कॉलर को यह SMS के रूप में जाता है और कॉल कट जाती है।</string>
@@ -179,15 +282,6 @@
     <string name="alerts_state_not_offered">यह बैंड इसे सपोर्ट नहीं करता</string>
     <string name="alerts_state_no_answer">बैंड ने जवाब नहीं दिया</string>
     <string name="alerts_state_no_answer_sub">व्यस्त या रेंज से बाहर</string>
-
-    <!-- Per-app rules -->
-    <string name="alerts_rules_row_title">प्रति-ऐप नियम</string>
-    <string name="alerts_rules_row_default">%1$s · सभी डिफ़ॉल्ट पर</string>
-    <string name="alerts_rules_row_custom">%1$s · %2$d कस्टम</string>
-    <string name="alerts_rules_list_custom">कस्टम नियम</string>
-    <string name="alerts_rules_list_default">डिफ़ॉल्ट का इस्तेमाल</string>
-    <string name="alerts_rules_list_empty">प्रति-ऐप नियम सेट करने के लिए पहले ऐप चुनें।</string>
-    <string name="alerts_rules_list_search">अनुमति वाले ऐप खोजें</string>
 
     <!-- Band call quick-reply & calendar fallbacks -->
     <!-- Shown on the band's incoming call quick-reply list; resolved in the band's language. -->

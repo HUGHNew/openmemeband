@@ -2,12 +2,14 @@ package club.touchtech.openmemeband.ui.features
 
 import android.app.Application
 import android.content.Intent
+import android.content.pm.ApplicationInfo
 import androidx.annotation.StringRes
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.bandManager
 import club.touchtech.openmemeband.features
+import club.touchtech.openmemeband.features.ChannelCatalog
 import club.touchtech.openmemeband.features.FeatureState
 import club.touchtech.openmemeband.features.WeatherFeed
 import club.touchtech.openmemeband.features.WeatherPlace
@@ -37,6 +39,7 @@ class FeaturesViewModel(application: Application) : AndroidViewModel(application
 
     val settings: StateFlow<FeatureState> = hub.state
     val recentApps = hub.notifications.recentApps
+    val heldBack = hub.notifications.heldBack.entries
     val wearingMode = hub.wearingMode
 
     /** The login capability words, for options that depend on a bit (the wear modes on offer). */
@@ -68,6 +71,19 @@ class FeaturesViewModel(application: Application) : AndroidViewModel(application
 
     /** Starred contacts with a number: what "favourite contacts" would send. */
     suspend fun starredCount(): Int = withContext(Dispatchers.IO) { hub.contacts.starredCount() }
+
+    /** Loads Android notification channels for [packageName] (live when paired, plus observed). */
+    suspend fun loadChannels(packageName: String): ChannelCatalog = withContext(Dispatchers.IO) {
+        hub.notifications.channels.load(packageName)
+    }
+
+    /** Whether the app is worth a chats setting: it posts chat messages, or hasn't posted anything to tell by. */
+    fun postsChats(packageName: String): Boolean {
+        val social = runCatching {
+            getApplication<Application>().packageManager.getApplicationInfo(packageName, 0).category == ApplicationInfo.CATEGORY_SOCIAL
+        }.getOrDefault(false)
+        return social || hub.notifications.channels.postsChats(packageName) != false
+    }
 
     fun loadApps() {
         if (_apps.value != null) return

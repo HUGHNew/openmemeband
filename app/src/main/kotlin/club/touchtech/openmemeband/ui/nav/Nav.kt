@@ -58,9 +58,13 @@ sealed interface Route {
 
     // Alerts
     data object Alerts : Route
-    data object AppPicker : Route
-    data object AppRulesList : Route
+    data object WhenToBuzz : Route
+    data object HeldBack : Route
+    data object Apps : Route
+    data object SharedRules : Route
     data class AppRules(val packageName: String) : Route
+    data class AppChannels(val packageName: String) : Route
+    data object Calls : Route
     data object QuickReplies : Route
     data object FavouriteContacts : Route
     data object SosContacts : Route

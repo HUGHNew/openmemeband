@@ -66,11 +66,14 @@ import club.touchtech.openmemeband.R
 import club.touchtech.openmemeband.SharedToApp
 import club.touchtech.openmemeband.features.UnitPrefs
 import club.touchtech.openmemeband.ui.alerts.AlertsScreen
-import club.touchtech.openmemeband.ui.alerts.AppPickerScreen
-import club.touchtech.openmemeband.ui.alerts.AppRulesListScreen
+import club.touchtech.openmemeband.ui.alerts.AppChannelsScreen
 import club.touchtech.openmemeband.ui.alerts.AppRulesScreen
+import club.touchtech.openmemeband.ui.alerts.AppsScreen
+import club.touchtech.openmemeband.ui.alerts.CallsScreen
 import club.touchtech.openmemeband.ui.alerts.FavouriteContactsScreen
+import club.touchtech.openmemeband.ui.alerts.HeldBackScreen
 import club.touchtech.openmemeband.ui.alerts.QuickRepliesScreen
+import club.touchtech.openmemeband.ui.alerts.WhenToBuzzScreen
 import club.touchtech.openmemeband.ui.band.AlarmsScreen
 import club.touchtech.openmemeband.ui.band.AllFacesScreen
 import club.touchtech.openmemeband.ui.band.BandTab
@@ -421,9 +424,13 @@ private fun RouteScreen(route: Route) {
         Route.WeatherMusic -> WeatherMusicScreen()
         Route.Cycle -> CycleScreen()
         Route.Alerts -> AlertsScreen()
-        Route.AppPicker -> AppPickerScreen()
-        Route.AppRulesList -> AppRulesListScreen()
+        Route.WhenToBuzz -> WhenToBuzzScreen()
+        Route.HeldBack -> HeldBackScreen()
+        Route.Apps -> AppsScreen()
+        Route.SharedRules -> AppRulesScreen(packageName = null)
         is Route.AppRules -> AppRulesScreen(route.packageName)
+        is Route.AppChannels -> AppChannelsScreen(route.packageName)
+        Route.Calls -> CallsScreen()
         Route.QuickReplies -> QuickRepliesScreen()
         Route.FavouriteContacts -> FavouriteContactsScreen()
         Route.SosContacts -> SosContactsScreen()

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Alerts & calls, the app picker, app rules, quick replies and favourite contacts. -->
+<!-- Alerts & calls, apps and their rules, held back, quick replies and favourite contacts. -->
 <resources>
     <string name="alerts_title">Meldingen &amp; oproepen</string>
 
@@ -12,24 +12,41 @@
         <item quantity="other">%1$d apps</item>
     </plurals>
     <string name="alerts_no_apps">Nog geen apps</string>
+    <string name="alerts_apps_and_rules">Apps en regels</string>
 
     <!-- Sections -->
+    <string name="alerts_notifications_section">Meldingen</string>
     <string name="alerts_when_to_buzz">Wanneer trillen</string>
+    <string name="alerts_when_to_buzz_always">Altijd</string>
+    <string name="alerts_when_to_buzz_screen_off">Scherm uit</string>
+    <string name="alerts_when_to_buzz_quiet">Stil %1$s–%2$s</string>
+    <string name="alerts_when_to_buzz_dnd">Niet storen</string>
+    <string name="alerts_when_to_buzz_silent">Stille overslaan</string>
+    <string name="alerts_when_to_buzz_except">behalve %1$s</string>
+    <string name="alerts_stay_quiet">Stil blijven</string>
+    <string name="alerts_let_through">Altijd doorlaten</string>
+    <string name="alerts_let_through_add">App toevoegen</string>
+    <string name="alerts_let_through_none">Deze apps trillen ook als de band stil blijft</string>
+    <string name="alerts_let_through_no_more">Alle apps die naar de band sturen, staan hier al.</string>
+    <string name="alerts_let_through_remove">%1$s niet meer altijd doorlaten</string>
+    <string name="alerts_behavior_band">Op de band</string>
     <string name="alerts_screen_off">Alleen als het scherm uit is</string>
     <string name="alerts_screen_off_sub">Overslaan terwijl je de telefoon gebruikt</string>
     <string name="alerts_clear_phone">Ook op telefoon wissen</string>
     <string name="alerts_clear_phone_sub">Wissen op de band wist de melding ook hier</string>
     <string name="alerts_quiet">Stille uren</string>
-    <string name="alerts_quiet_sub">%1$s – %2$s · prioriteitsapps komen wel door</string>
-    <string name="alerts_quiet_off_sub">Prioriteitsapps komen wel door</string>
+    <string name="alerts_quiet_sub">Tussen deze tijden trilt er niets</string>
     <string name="alerts_follow_dnd">Niet storen volgen</string>
-    <string name="alerts_follow_dnd_sub">Prioriteitsapps komen wel door</string>
+    <string name="alerts_follow_dnd_sub">Stil zolang de telefoon dat is</string>
     <string name="alerts_light_up">Scherm aanzetten bij meldingen</string>
     <string name="alerts_light_up_sub">Het scherm van de band gaat aan bij een melding</string>
+    <string name="alerts_skip_silent">Stille meldingen overslaan</string>
+    <string name="alerts_skip_silent_sub">Zet stille kanalen in alle apps uit</string>
     <string name="alerts_from">Van</string>
     <string name="alerts_until">Tot</string>
-    <string name="alerts_app_rules">App-regels</string>
     <string name="alerts_calls">Oproepen</string>
+    <string name="alerts_calls_summary_on">Aan</string>
+    <string name="alerts_calls_summary_answer">opnemen vanaf de band</string>
     <string name="alerts_calls_on">Inkomende oproepen tonen</string>
     <string name="alerts_calls_on_sub">Beller op de band, met weigeren en dempen</string>
     <string name="alerts_calls_no_log">Zonder toegang tot het oproeplogboek toont de band “?” in plaats van de beller.</string>
@@ -69,31 +86,83 @@
     <string name="alerts_favourites_none">Geen favoriete contacten met een nummer</string>
     <string name="alerts_allow">Toestaan</string>
 
-    <!-- App picker -->
-    <string name="alerts_picker_title">Apps kiezen</string>
-    <string name="alerts_picker_chosen">%1$d gekozen</string>
+    <!-- Apps -->
+    <plurals name="alerts_apps_sending">
+        <item quantity="one">%1$d app stuurt naar de band</item>
+        <item quantity="other">%1$d apps sturen naar de band</item>
+    </plurals>
+    <string name="alerts_apps_on">Aan</string>
+    <string name="alerts_apps_switch">%1$s naar de band sturen</string>
     <string name="alerts_picker_done">Klaar</string>
-    <string name="alerts_picker_close">Sluiten</string>
     <string name="alerts_picker_search">Apps zoeken</string>
-    <string name="alerts_picker_selected">Geselecteerd</string>
     <string name="alerts_picker_recent">Recent gemeld</string>
-    <string name="alerts_picker_all">Alle apps</string>
+    <string name="alerts_picker_all">Alle andere apps</string>
     <string name="alerts_picker_none">Geen overeenkomende apps.</string>
     <string name="alerts_picker_rules">Regels voor %1$s</string>
 
     <!-- App rules -->
-    <string name="alerts_rules_title">Regels voor %1$s</string>
-    <string name="alerts_rules_in_short">Kort samengevat</string>
-    <string name="alerts_rules_none">Geen regels: alles van deze app gaat naar de band</string>
-    <string name="alerts_rules_only">Alleen sturen als het dit bevat</string>
-    <string name="alerts_rules_never">Nooit sturen als het dit bevat</string>
-    <string name="alerts_rules_add_word">Woord toevoegen, scheiden met komma</string>
+    <string name="alerts_rules_shared_title">Alle apps</string>
+    <string name="alerts_rules_shared_sub">Apps volgen dit, tenzij je ze aanpast</string>
+    <string name="alerts_rules_app_sub">Volgt ‘Alle apps’ tot je iets wijzigt</string>
+    <string name="alerts_rules_app_off">%1$s wordt niet naar de band gestuurd.</string>
+    <string name="alerts_rules_app_turn_on">Aanzetten</string>
+    <string name="alerts_rules_same">Hetzelfde als alle apps</string>
+    <string name="alerts_rules_from_all">%1$s · van alle apps</string>
+    <string name="alerts_rules_follow_all">Alles terugzetten naar alle apps</string>
+    <string name="alerts_rules_clear">Alle regels wissen</string>
+    <string name="alerts_rules_through_section">Wat er doorkomt</string>
+    <string name="alerts_rules_wrist_section">Om je pols</string>
+    <string name="alerts_rules_chat_type">Chats</string>
+    <string name="alerts_rules_chat_all">Alle chats</string>
+    <string name="alerts_rules_chat_direct">Alleen directe berichten</string>
+    <string name="alerts_rules_chat_groups">Alleen groepen</string>
+    <string name="alerts_rules_chat_direct_sub">Slaat groepschats over. Alles wat geen chat is, komt nog steeds door.</string>
+    <string name="alerts_rules_chat_groups_sub">Slaat directe berichten en al het andere over</string>
+    <string name="alerts_rules_chat_note">Dit werkt alleen bij apps die je telefoon laten weten welke chats groepen zijn. Bij andere apps tellen groepsberichten als directe berichten.</string>
+    <string name="alerts_rules_channels">Meldingskanalen</string>
+    <string name="alerts_rules_channels_all">Alles aan</string>
+    <string name="alerts_rules_channels_off">%1$d uit</string>
+    <string name="alerts_rules_channels_only">Alleen %1$d aan</string>
+    <string name="alerts_rules_channels_none">Alles uit</string>
+    <string name="alerts_rules_channels_summary">Kanalen: %1$s</string>
+    <string name="alerts_rules_channels_silent_on">Stille kanalen aan: %1$d</string>
+    <string name="alerts_rules_words">Woorden</string>
+    <string name="alerts_rules_words_none">Geen woordfilters</string>
+    <string name="alerts_rules_words_never">nooit %1$s</string>
+    <string name="alerts_rules_words_only">alleen %1$s</string>
+    <string name="alerts_rules_never">Nooit sturen</string>
+    <string name="alerts_rules_only">Alleen sturen</string>
+    <string name="alerts_rules_never_sub">Een melding met een van deze wordt tegengehouden.</string>
+    <string name="alerts_rules_only_sub">Een melding moet er minstens één van bevatten om verstuurd te worden.</string>
+    <string name="alerts_rules_add">Toevoegen</string>
+    <string name="alerts_rules_add_word">Woorden toevoegen</string>
+    <string name="alerts_rules_add_regex">Regex toevoegen</string>
     <string name="alerts_rules_remove_word">%1$s verwijderen</string>
-    <string name="alerts_rules_priority">Prioriteit</string>
-    <string name="alerts_rules_priority_sub">Komt door stille uren, Niet storen en scherm-aan-filter heen</string>
-    <string name="alerts_rules_title_only">Alleen titel</string>
-    <string name="alerts_rules_title_only_sub">Toont van wie het is, niet het bericht</string>
+    <string name="alerts_rules_words_hint">Scheid woorden met komma’s. Hoofdletters maken niet uit.</string>
+    <string name="alerts_rules_regex_hint">Zoekt overal in de tekst, zoals otp|code. Gebruik \\bsale\\b voor een heel woord. Hoofdletters maken niet uit.</string>
+    <string name="alerts_rules_regex_invalid">Dit is geen geldige regex. Controleer de haakjes en schuine strepen.</string>
+    <string name="alerts_rules_regex_long">Houd het onder %1$d tekens.</string>
+    <string name="alerts_rules_regex_everything">Dit past bij elke melding.</string>
+    <string name="alerts_rules_regex_slow">Deze controleren duurt te lang. Probeer een eenvoudigere regex.</string>
+    <string name="alerts_rules_scope">Zoeken in</string>
+    <string name="alerts_rules_scope_any">Overal</string>
+    <string name="alerts_rules_scope_title">Titel</string>
+    <string name="alerts_rules_scope_body">Bericht</string>
+    <string name="alerts_rules_display">Wat de band toont</string>
+    <string name="alerts_rules_display_full">Volledig bericht</string>
+    <string name="alerts_rules_display_title">Alleen titel</string>
+    <string name="alerts_rules_display_app">Alleen appnaam</string>
+    <string name="alerts_rules_display_full_sub">De afzender en het bericht</string>
+    <string name="alerts_rules_display_title_sub">Van wie het is, zonder het bericht</string>
+    <string name="alerts_rules_display_app_sub">‘Je hebt een melding van …’</string>
+    <string name="alerts_rules_hidden_body">Je hebt een melding van %1$s</string>
+    <string name="alerts_rules_buzzing">Trillen</string>
+    <string name="alerts_rules_buzz_every">Bij elk bericht</string>
+    <string name="alerts_rules_buzz_minute">Hoogstens één keer per minuut</string>
+    <string name="alerts_rules_buzz_gap">Hoogstens elke %1$s</string>
+    <string name="alerts_rules_buzz_again">%1$d× opnieuw, elke %2$d min</string>
     <string name="alerts_rules_cooldown">Hoogstens één keer trillen per</string>
+    <string name="alerts_rules_cooldown_sub">Berichten ertussen komen nog steeds aan, samen met de volgende trilling.</string>
     <string name="alerts_rules_repeat">Opnieuw trillen zolang ongelezen</string>
     <string name="alerts_rules_every">Elke</string>
     <string name="alerts_rules_up_to">Tot</string>
@@ -105,13 +174,47 @@
     </plurals>
     <string name="alerts_rules_decrease">Minder</string>
     <string name="alerts_rules_increase">Meer</string>
-    <string name="alerts_rules_clear">Alle regels wissen</string>
-    <string name="alerts_rules_s_repeat">herhaal %1$d× elke %2$d min</string>
-    <string name="alerts_rules_s_only">alleen bij %1$d woorden</string>
-    <string name="alerts_rules_s_never">nooit bij %1$d woorden</string>
-    <string name="alerts_rules_s_cooldown">hoogstens elke %1$s</string>
-    <string name="alerts_rules_s_title_only">alleen titel</string>
-    <string name="alerts_rules_s_priority">prioriteit</string>
+    <string name="alerts_rules_priority_sub">Trilt ook als de band stil blijft</string>
+
+    <!-- The sample notification on an app’s rules -->
+    <string name="alerts_preview_app">Appnaam</string>
+    <string name="alerts_preview_message">Gaat de lunch nog door?</string>
+    <string name="alerts_preview_title">Je bestelling is onderweg</string>
+    <string name="alerts_preview_body">Komt vandaag voor 18:00 aan</string>
+    <string name="alerts_preview_description">Op de band: %1$s. %2$s</string>
+
+    <!-- Held back -->
+    <string name="alerts_held_title">Tegengehouden</string>
+    <string name="alerts_held_sub">Waarom een melding de band niet bereikte</string>
+    <string name="alerts_held_none_today">Vandaag niets</string>
+    <string name="alerts_held_count_today">%1$d vandaag</string>
+    <string name="alerts_held_today">Vandaag</string>
+    <string name="alerts_held_earlier">Eerder</string>
+    <string name="alerts_held_change">Wijzigen</string>
+    <string name="alerts_held_channel">Kanaal staat uit</string>
+    <string name="alerts_held_chat">Soort chat wordt niet gestuurd</string>
+    <string name="alerts_held_words">Woordfilter</string>
+    <string name="alerts_held_screen">Je gebruikte de telefoon</string>
+    <string name="alerts_held_silent">Stil op de telefoon</string>
+    <string name="alerts_held_cooldown">Wacht op de volgende trilling</string>
+    <string name="alerts_held_disconnected">Band was niet verbonden</string>
+    <string name="alerts_held_empty">Niets tegengehouden sinds de app is gestart. Hier staan alleen de app en de reden, nooit het bericht.</string>
+    <string name="alerts_held_disconnected_note">Als de band weer verbinding heeft, krijgt die er hoogstens 5 van de laatste 10 minuten die je nog niet hebt gelezen.</string>
+    <string name="alerts_held_cooldown_note">Berichten die op de volgende trilling wachten, komen nog aan, tenzij je ze eerst leest.</string>
+
+    <!-- App channels -->
+    <string name="alerts_channels_title">Kanalen</string>
+    <string name="alerts_channels_intro">Apps verdelen hun meldingen over kanalen. Zet uit wat je niet op de band wilt.</string>
+    <string name="alerts_channels_new">Nieuwe kanalen</string>
+    <string name="alerts_channels_new_sub">Kanalen die %1$s nog niet heeft gebruikt</string>
+    <string name="alerts_channels_search">Kanalen zoeken</string>
+    <string name="alerts_channels_companion_hint">Zet ‘%1$s’ aan om nu alle kanalen te laden. Anders verschijnen ze hier als er meldingen binnenkomen.</string>
+    <string name="alerts_channels_empty">Nog geen kanalen van deze app gezien.</string>
+    <string name="alerts_channels_none">Geen kanalen gevonden.</string>
+    <string name="alerts_channels_silent">Stil op de telefoon</string>
+    <string name="alerts_channels_muted_phone">Uit op de telefoon</string>
+    <string name="alerts_channels_saved_missing">Opgeslagen (niet onlangs gezien)</string>
+    <string name="alerts_channels_clear">Alle kanalen aanzetten</string>
 
     <!-- Quick replies -->
     <string name="alerts_qr_sub">Kies er een op de band tijdens een oproep: de beller krijgt het als sms en de oproep wordt beëindigd.</string>
@@ -179,15 +282,6 @@
     <string name="alerts_state_not_offered">Niet beschikbaar op deze band</string>
     <string name="alerts_state_no_answer">De band antwoordde niet</string>
     <string name="alerts_state_no_answer_sub">Bezet of buiten bereik</string>
-
-    <!-- Per-app rules -->
-    <string name="alerts_rules_row_title">Regels per app</string>
-    <string name="alerts_rules_row_default">%1$s · alle standaard</string>
-    <string name="alerts_rules_row_custom">%1$s · %2$d aangepast</string>
-    <string name="alerts_rules_list_custom">Aangepaste regels</string>
-    <string name="alerts_rules_list_default">Standaard</string>
-    <string name="alerts_rules_list_empty">Kies eerst apps om regels per app in te stellen.</string>
-    <string name="alerts_rules_list_search">Toegestane apps zoeken</string>
 
     <!-- Band call quick-reply & calendar fallbacks -->
     <!-- Shown on the band's incoming call quick-reply list; resolved in the band's language. -->
