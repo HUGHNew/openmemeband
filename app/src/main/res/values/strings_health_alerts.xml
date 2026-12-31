@@ -28,7 +28,7 @@
     <string name="health_alerts_irregular">Irregular heartbeat</string>
 
     <!-- One alert. The limit's value comes with its unit, e.g. "limit 120 bpm". -->
-    <string name="health_alerts_time_range">%1$s–%2$s</string>
+    <string name="health_alerts_time_range" translatable="false">%1$s–%2$s</string>
     <string name="health_alerts_limit_value">limit %1$s</string>
     <string name="health_alerts_highest">Highest</string>
     <string name="health_alerts_lowest">Lowest</string>

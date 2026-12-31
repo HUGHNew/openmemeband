@@ -11,14 +11,13 @@
         <item quantity="other">%1$d weeks back</item>
     </plurals>
     <string name="trends_days_back">%1$d days back</string>
-    <string name="trends_period_sub">%1$s · %2$s</string>
+    <string name="trends_period_sub" translatable="false">%1$s · %2$s</string>
     <string name="trends_synced_lower">synced %1$s</string>
     <string name="trends_synced">Synced %1$s</string>
     <string name="trends_syncing_lower">syncing…</string>
     <string name="trends_syncing">Syncing…</string>
     <string name="trends_never_synced_lower">not synced yet</string>
     <string name="trends_never_synced">Not synced yet</string>
-    <string name="trends_range">%1$s – %2$s</string>
     <string name="trends_empty_title">Nothing synced for these days</string>
     <string name="trends_empty_body">Steps, sleep, heart rate, stress and SpO₂ come off the band when it syncs. Wear it, connect, and the days fill in here.</string>
 
@@ -45,8 +44,8 @@
     <string name="trends_mixed_week">A mixed week for your goals.</string>
     <string name="trends_mixed_month">A mixed month for your goals.</string>
     <string name="trends_no_goal_data">Your goals fill in as the band syncs.</string>
-    <string name="trends_goal_count">%1$d/%2$d</string>
-    <string name="trends_goal_unknown">—</string>
+    <string name="trends_goal_count" translatable="false">%1$d/%2$d</string>
+    <string name="trends_goal_unknown" translatable="false">—</string>
     <string name="trends_goal_row_desc">%1$s: met on %2$d of %3$d days</string>
 
     <!-- Trends: tiles -->
@@ -57,7 +56,7 @@
         <item quantity="one">%1$d night</item>
         <item quantity="other">%1$d nights</item>
     </plurals>
-    <string name="trends_chip_join">%1$s · %2$s</string>
+    <string name="trends_chip_join" translatable="false">%1$s · %2$s</string>
     <string name="trends_score_chip">Avg score %1$d</string>
     <string name="trends_sleep_regularity">Bed %1$s · %2$s (±%3$s)</string>
     <string name="trends_sleep_schedule">Avg %1$s → %2$s</string>
@@ -79,13 +78,13 @@
     <string name="trends_same_last_month">Same as the 30 days before</string>
     <string name="trends_stress">Stress</string>
     <string name="trends_highest_on">Highest on %1$s</string>
-    <string name="trends_spo2">SpO₂</string>
+    <string name="trends_spo2" translatable="false">SpO₂</string>
     <string name="trends_percent">%1$d%%</string>
     <string name="trends_steady_week">Steady all week</string>
     <string name="trends_steady_month">Steady all month</string>
     <string name="trends_spo2_range">Between %1$d%% and %2$d%%</string>
     <string name="trends_no_data">No data yet</string>
-    <string name="trends_none">—</string>
+    <string name="trends_none" translatable="false">—</string>
 
     <!-- Trends: training section (numbers the band works out) -->
     <string name="trends_training">Training</string>
@@ -127,7 +126,7 @@
     <string name="trends_fitness_state_maintaining">Maintaining</string>
     <string name="trends_fitness_state_productive">Productive</string>
     <string name="trends_fitness_state_overreaching">Overreaching</string>
-    <string name="trends_fitness_state_ratio">%1$s×</string>
+    <string name="trends_fitness_state_ratio" translatable="false">%1$s×</string>
     <string name="trends_fitness_state_acute">Last 7 days: %1$d</string>
     <string name="trends_fitness_state_chronic">28-day avg: %1$d/wk</string>
     <string name="trends_fitness_state_detraining_about">Lighter than your usual load.</string>
@@ -217,7 +216,7 @@
     <string name="sleep_hrv_night_low">Night low</string>
     <string name="sleep_hrv_night_high">Night high</string>
     <string name="sleep_hrv_your_usual">Your usual</string>
-    <string name="sleep_hrv_span">%1$d–%2$d</string>
+    <string name="sleep_hrv_span" translatable="false">%1$d–%2$d</string>
     <string name="sleep_overnight_vitals">Overnight vitals</string>
     <!-- Sleep screen: card on a night with stages but no beat-to-beat data from the band -->
     <string name="sleep_no_beats_title">No HRV for this night</string>
@@ -265,7 +264,7 @@
     <string name="sleep_score">score</string>
     <string name="sleep_score_desc">Sleep score %1$d</string>
     <string name="sleep_asleep">Asleep</string>
-    <string name="sleep_window">%1$s → %2$s</string>
+    <string name="sleep_window" translatable="false">%1$s → %2$s</string>
     <string name="sleep_time_asleep">Time asleep</string>
     <!-- Title of the stages chart: with and without the times in and out of bed -->
     <string name="sleep_your_night_in_bed">Your night in bed</string>
@@ -318,7 +317,7 @@
     <string name="sleep_tip_nap">Nap · %1$s</string>
     <string name="sleep_row_nap_only">Nap · %1$s → %2$s</string>
     <!-- Under the nightly bars while a night is picked: a stage and how long it lasted, "Deep 1h 32m" -->
-    <string name="sleep_legend_stage">%1$s %2$s</string>
+    <string name="sleep_legend_stage" translatable="false">%1$s %2$s</string>
     <!-- Bedtimes and wake-ups on a scale from the earliest to the latest, "±22m around 11:03 pm" between them -->
     <string name="sleep_bedtimes">Bedtimes</string>
     <string name="sleep_wake_ups">Wake-ups</string>
@@ -330,7 +329,7 @@
     <string name="sleep_regularity_steady">Steady</string>
     <string name="sleep_regularity_moderate">Moderate</string>
     <string name="sleep_regularity_variable">Variable</string>
-    <string name="sleep_spread_value">±%1$s</string>
+    <string name="sleep_spread_value" translatable="false">±%1$s</string>
     <string name="sleep_regularity_needs_nights">Bedtime regularity shows after %1$d nights</string>
     <!-- %1$s is a day: "Sun" or "9 Nov" -->
     <string name="sleep_best_score">Best score · %1$s</string>

@@ -1,5 +1,6 @@
 package club.touchtech.openmemeband.ui.trends
 
+import android.text.format.DateFormat
 import androidx.annotation.StringRes
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -349,7 +350,7 @@ private fun SleepTimesCard(
 private fun BestScoreRow(date: LocalDate, score: Int, scoreDelta: Int?, month: Boolean) {
     val c = Omb.colors
     val locale = uiLocale()
-    val day = remember(locale, month) { DateTimeFormatter.ofPattern(if (month) "d MMM" else "EEE", locale) }
+    val day = remember(locale, month) { DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, if (month) "dMMM" else "EEE"), locale) }
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Column(Modifier.weight(1f)) {
             Text(stringResource(R.string.sleep_best_score, day.format(date)), style = Omb.text.chip, color = c.text)
@@ -434,7 +435,7 @@ private fun SleepPeriodBars(
     var pickedNight by remember(days) { mutableStateOf<Int?>(null) }
     val goalColor = c.textSecondary.copy(alpha = 0.7f)
     val locale = uiLocale()
-    val shortDay = remember(locale) { DateTimeFormatter.ofPattern("EEE d", locale) }
+    val shortDay = remember(locale) { DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, "EEEd"), locale) }
     fun opens(d: SleepPeriodDay) = !d.date.isAfter(today) && d.main != null
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         ChartScrub(
