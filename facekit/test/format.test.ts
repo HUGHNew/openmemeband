@@ -490,19 +490,19 @@ describe('packer', () => {
     expect(px(6 + 180, 405)).toEqual([0, 0, 255])
   })
 
-  it('isolates Band 11 picker references across styles and reuses an identical AOD', async () => {
+  it('assigns distinct Band 11 slot IDs across styles and shares the always-on record', async () => {
     const styles: StyleInput[] = ['Native', 'Custom'].map((name, i) => ({
-      name, images: { normal: loader, aod: loader },
+      name,
+      images: { normal: loader, aod: loader },
       definition: {
         ...definition(name),
         elementsNormal: [
-          { type: 'list', x: 0, y: 0, dataSrc: '5031', imageList: ['b0', 'b1'], imageIndexList: [0, 2147483647] },
+          ...definition(name).elementsNormal,
           i === 0 ? { type: 'slot', x: 0, y: 100, band10History: true } : {
             type: 'slot', x: 10, y: 100, width: 100, height: 50,
             options: [{ name: 'Badge', icon: 'b0', editFrame: 'b1', children: [{ type: 'image', x: 0, y: 0, image: 'b0' }] }],
           },
         ],
-        elementsAod: [{ type: 'image', x: 0, y: 0, image: 'bg' }],
       },
     }))
     const opts = { dedupeAcrossRecords: true, oneBasedSingles: true }
@@ -510,14 +510,25 @@ describe('packer', () => {
     const bin = await packMultiStyle('712345678', 'Dual', styles, true, { ...opts, band11Editor: true })
     const { faces } = inspectFace(bin)
     expect(faces[3]!.header.sections[0].offset).toBe(faces[1]!.header.sections[0].offset)
-    const ids = faces.slice(0, 3).flatMap(f => f.definitions.filter(d => d.type).map(d => d.type + ':' + d.index))
+    const ids = faces.slice(0, 3).flatMap((f) => f.definitions.filter((d) => d.type !== 0).map((d) => [d.type, d.index].join(':')))
     expect(new Set(ids).size).toBe(ids.length)
-    const aqi = faces[2]!.definitions.find(d => d.type === 7)!
-    expect(bin[aqi.offset + 13]).toBe(6)
     expect(decodeFaceFile(bin).styles).toEqual(decodeFaceFile(normal).styles)
   })
 
-  it('round-trips the system slot seen in Band 10 face 120917353508 without inventing preview data', async () => {
+  it('sets the no-data flag only for AQI lists ending at the maximum threshold', async () => {
+    const def = definition('AQI')
+    def.elementsNormal = [
+      { type: 'list', x: 0, y: 0, dataSrc: '5031', imageList: ['b0', 'b1'], imageIndexList: [0, 2147483647] },
+      { type: 'list', x: 0, y: 20, dataSrc: '5031', imageList: ['b0', 'b1'], imageIndexList: [0, 50] },
+      { type: 'list', x: 0, y: 40, dataSrc: '0841', imageList: ['b0', 'b1'], imageIndexList: [0, 2147483647] },
+    ]
+    const bin = await packFace(def, { normal: loader, aod: loader })
+    const view = new DataView(bin.buffer, bin.byteOffset, bin.byteLength)
+    const widgets = inspectFace(bin).faces[0]!.definitions.filter((d) => d.type === 7)
+    expect(widgets.map((d) => view.getUint32(d.offset + 12, true))).toEqual([0x600, 0x200, 0x200])
+  })
+
+  it('packs the system history slot and leaves it out of previews', async () => {
     const def: FaceDefinition = {
       name: 'System slot', id: '712345678', previewImg: 'preview',
       elementsNormal: [{ type: 'slot', x: 0, y: 309, band10History: true }],
