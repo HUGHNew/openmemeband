@@ -491,15 +491,15 @@ describe('packer', () => {
   })
 
   it('isolates Band 11 picker references across styles and reuses an identical AOD', async () => {
-    const styles: StyleInput[] = ['History', 'Metrics'].map((name, i) => ({
+    const styles: StyleInput[] = ['Native', 'Custom'].map((name, i) => ({
       name, images: { normal: loader, aod: loader },
       definition: {
         ...definition(name),
         elementsNormal: [
           { type: 'list', x: 0, y: 0, dataSrc: '5031', imageList: ['b0', 'b1'], imageIndexList: [0, 2147483647] },
-          i === 0 ? { type: 'slot', x: 0, y: 301, band10History: true } : {
-            type: 'slot', x: 4, y: 306, width: 204, height: 72,
-            options: [{ name: 'Sleep', icon: 'b0', editFrame: 'b1', children: [{ type: 'image', x: 0, y: 0, image: 'b0' }] }],
+          i === 0 ? { type: 'slot', x: 0, y: 100, band10History: true } : {
+            type: 'slot', x: 10, y: 100, width: 100, height: 50,
+            options: [{ name: 'Badge', icon: 'b0', editFrame: 'b1', children: [{ type: 'image', x: 0, y: 0, image: 'b0' }] }],
           },
         ],
         elementsAod: [{ type: 'image', x: 0, y: 0, image: 'bg' }],
