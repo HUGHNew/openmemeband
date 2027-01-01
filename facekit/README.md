@@ -197,6 +197,16 @@ Each direct child is one item: a live number or frame list, or a static element 
 - A face with a slot is always packed in the multi-style layout, since the band only offers its face editor for those.
 - Slots work on a Band 10 (checked 2026-12-09).
 
+For a non-rectangular picker outline, set `data-omb-frame-path` on the slot to an SVG path in local pixels, for example `M4 4H166L85 60Z` for a 170×64 triangle. The outline does not change the tap area.
+
+**System history slot (Band 10/11).** On `band-212x520`, reserve an empty region in `main.html`:
+
+```html
+<div data-omb-slot="band10-history" style="position:absolute;left:0;top:309px;width:212px;height:76px"></div>
+```
+
+This emits the type-8 record found at the hourly chart position in Band 10 face 120917353508 (秩序多功能, o66cn v3.1.33). All six daytime styles point to the same 12 bytes, with no local options or Lua script. Only the position is stored. The box reserves space in the layout. Facekit omits this slot from previews and warns. On a Band 11 the Pulse test face displayed history and offered steps and heart rate. Firmware controls the picker and its outline. See [Band 11 editor notes](BAND-11.md) for multi-style packing and device checks.
+
 **Animations.** `<img data-omb-anim src="cat.gif">` plays a GIF or animated WebP on the band. Size and place the `<img>` like any other; Facekit fits every frame to its box (`object-fit` fill, contain or cover, centred) and cuts it at the screen edge.
 
 ```html

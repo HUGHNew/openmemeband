@@ -7,6 +7,13 @@ export const FACE_HEADER_SIZE = 0x58
 export const NAMED_FACE_BLOCK_SIZE = 0x48
 export const DEFINITION_SIZE = 16
 
+// Band 10 秩序多功能 (120917353508): shared by all six daytime styles at (0,309).
+export const BAND10_HISTORY = Uint8Array.of(0, 0, 0x30, 0, 0x92, 0x0c, 0, 0, 0, 0, 0, 0)
+
+export function isBand10History(buffer: Uint8Array, d: Definition): boolean {
+  return d.type === 8 && d.length === BAND10_HISTORY.length && BAND10_HISTORY.every((v, i) => buffer[d.offset + i] === v)
+}
+
 export type DefinitionType = 0 | 2 | 3 | 4 | 5 | 7 | 8 | 9
 
 export interface FaceFileHeader {
@@ -192,6 +199,7 @@ function parseElements(buffer: Uint8Array, definitions: Definition[], warnings: 
       referenceIndex,
       kind: referenceType === 2 ? 'image' : referenceType === 4 ? 'animation' : `type-${referenceType}`,
     }
+    if (referenced && isBand10History(buffer, referenced)) return [{ ...base, kind: 'band10-history' }]
     if (referenceType === 7 && referenced) return [{ ...base, ...parseWidget(buffer, referenced) }]
     if (referenceType === 4 && referenced && referenced.offset + 10 <= buffer.length) {
       return [{

@@ -71,6 +71,9 @@
         ]
       }
     },
+    "band11Editor": {
+      "type": "boolean"
+    },
     "responsive": {
       "type": "boolean"
     },

@@ -27,6 +27,7 @@ export const faceJsonSchema = z.object({
    * false (default): the HTML is laid out for 212×520, and other targets get that layout scaled to fit.
    * true: the HTML is rendered at every target's own size (data-target, --omb-screen-* and media queries tell it which).
    */
+  band11Editor: z.boolean().optional(),
   responsive: z.boolean().optional(),
   lua: z.object({
     entry: z.string().regex(/^[A-Za-z0-9_-]+\.lua$/, 'entry is a .lua file name in lua/, like main.lua').default('main.lua'),

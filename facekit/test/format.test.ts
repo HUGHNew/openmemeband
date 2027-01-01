@@ -490,6 +490,47 @@ describe('packer', () => {
     expect(px(6 + 180, 405)).toEqual([0, 0, 255])
   })
 
+  it('isolates Band 11 picker references across styles and reuses an identical AOD', async () => {
+    const styles: StyleInput[] = ['History', 'Metrics'].map((name, i) => ({
+      name, images: { normal: loader, aod: loader },
+      definition: {
+        ...definition(name),
+        elementsNormal: [
+          { type: 'list', x: 0, y: 0, dataSrc: '5031', imageList: ['b0', 'b1'], imageIndexList: [0, 2147483647] },
+          i === 0 ? { type: 'slot', x: 0, y: 301, band10History: true } : {
+            type: 'slot', x: 4, y: 306, width: 204, height: 72,
+            options: [{ name: 'Sleep', icon: 'b0', editFrame: 'b1', children: [{ type: 'image', x: 0, y: 0, image: 'b0' }] }],
+          },
+        ],
+        elementsAod: [{ type: 'image', x: 0, y: 0, image: 'bg' }],
+      },
+    }))
+    const opts = { dedupeAcrossRecords: true, oneBasedSingles: true }
+    const normal = await packMultiStyle('712345678', 'Dual', styles, true, opts)
+    const bin = await packMultiStyle('712345678', 'Dual', styles, true, { ...opts, band11Editor: true })
+    const { faces } = inspectFace(bin)
+    expect(faces[3]!.header.sections[0].offset).toBe(faces[1]!.header.sections[0].offset)
+    const ids = faces.slice(0, 3).flatMap(f => f.definitions.filter(d => d.type).map(d => d.type + ':' + d.index))
+    expect(new Set(ids).size).toBe(ids.length)
+    const aqi = faces[2]!.definitions.find(d => d.type === 7)!
+    expect(bin[aqi.offset + 13]).toBe(6)
+    expect(decodeFaceFile(bin).styles).toEqual(decodeFaceFile(normal).styles)
+  })
+
+  it('round-trips the system slot seen in Band 10 face 120917353508 without inventing preview data', async () => {
+    const def: FaceDefinition = {
+      name: 'System slot', id: '712345678', previewImg: 'preview',
+      elementsNormal: [{ type: 'slot', x: 0, y: 309, band10History: true }],
+      elementsAod: [],
+    }
+    const bin = await packFace(def, { normal: loader, aod: loader })
+    const face = inspectFace(bin).faces[0]!
+    const slot = face.definitions.find((d) => d.type === 8)!
+    expect(Array.from(bin.slice(slot.offset, slot.offset + slot.length))).toEqual([0, 0, 48, 0, 146, 12, 0, 0, 0, 0, 0, 0])
+    expect(face.elements[0]).toMatchObject({ kind: 'band10-history', x: 0, y: 309 })
+    expect(decodeFaceFile(bin).warnings.join(' ')).toContain('history slot omitted')
+  })
+
   it('writes editable slots (type 8) with named options, picker icons and edit frames, and decodes them back', async () => {
     const digits = Array.from({ length: 10 }, (_, i) => `d${i}`)
     const def: FaceDefinition = {

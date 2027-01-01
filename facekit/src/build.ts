@@ -6,7 +6,7 @@ import path from 'node:path'
 import type { Browser } from 'playwright-core'
 import { LUA_APP_ID, packFace, packMultiStyle, type FaceDefinition, type FaceElement, type PackedFile, type StyleInput } from './format/pack.ts'
 import { encodeLvglImage } from './format/lvgl.ts'
-import { quantizeRgba, type RgbaImage } from './format/image.ts'
+import { resizeRgba, quantizeRgba, type RgbaImage } from './format/image.ts'
 import { DEFAULT_SIMULATION } from './format/sources.ts'
 import { readPng, reduceForBand, toPng, isFullScreen } from './compile/colours.ts'
 import { fitLayers, partsOffScreen } from './compile/fit.ts'
@@ -104,7 +104,7 @@ const AOD_LIT_WARN = 0.3
 
 interface PackedScreen { elements: FaceElement[]; images: Map<string, RgbaImage>; draw: DrawElement[] }
 
-async function packScreen(layers: Layer[], prefix: string, screen: ScreenGeometry, luaScript?: string): Promise<PackedScreen> {
+async function packScreen(layers: Layer[], prefix: string, screen: ScreenGeometry, luaScript?: string, band11Editor = false): Promise<PackedScreen> {
   const elements: FaceElement[] = []
   const images = new Map<string, RgbaImage>()
   const draw: DrawElement[] = []
@@ -163,10 +163,14 @@ async function packScreen(layers: Layer[], prefix: string, screen: ScreenGeometr
       }
     }
     if (layer.kind === 'slot') {
+      if (layer.band10History && (screen.width !== 212 || screen.height !== 520)) {
+        throw new Error('band10-history requires band-212x520')
+      }
       const options = await Promise.all(layer.options.map(async (option) => {
         const parts = await Promise.all(option.layers.map(packLayer))
-        const icon = (await reduceForBand(option.icon, 'part')).image
-        const editFrame = (await reduceForBand(option.editFrame, 'part')).image
+        const editorImage = (image: RgbaImage) => band11Editor ? resizeRgba(image, layer.width, layer.height) : image
+        const icon = editorImage((await reduceForBand(option.icon, 'part')).image)
+        const editFrame = editorImage((await reduceForBand(option.editFrame, 'part')).image)
         const tap = option.app !== undefined ? { tapApp: option.app } : {}
         return {
           element: {
@@ -180,7 +184,7 @@ async function packScreen(layers: Layer[], prefix: string, screen: ScreenGeometr
       }))
       const box = { x: layer.x, y: layer.y, width: layer.width, height: layer.height }
       return {
-        element: { type: 'slot', ...box, options: options.map((o) => o.element) },
+        element: { type: 'slot', ...box, band10History: layer.band10History, options: options.map((o) => o.element) },
         draw: { kind: 'slot', ...box, options: options.map((o) => o.draw) },
       }
     }
@@ -535,6 +539,7 @@ async function renderStyles(ctx: BuildContext, screen: typeof DESIGN_PAGE, respo
 async function buildTarget(ctx: BuildContext, target: Target, rendered: RenderedStyle[], fit: boolean, r: TargetReport, log: (line: string) => void): Promise<TargetResult> {
   const { project, id } = ctx
   const { face } = project
+  const band11Editor = face.band11Editor && target.records === 'band10'
   const outDir = path.join(ctx.outDir, target.id)
   const tag = ctx.several ? `[${target.id}] ` : ''
   try {
@@ -553,7 +558,7 @@ async function buildTarget(ctx: BuildContext, target: Target, rendered: Rendered
       const layersFor = async (screen: Screen) => (fit ? fitLayers(screen.layers, DESIGN_SCREEN, target) : screen.layers)
       const mainLayers = await layersFor(style.main)
       if (checkCorners) for (const name of partsOffScreen(mainLayers, target)) offScreen.add(name)
-      const normal = await packScreen(mainLayers, `s${si}n`, target, face.lua?.mode === 'app' ? ctx.luaScript : undefined)
+      const normal = await packScreen(mainLayers, `s${si}n`, target, face.lua?.mode === 'app' ? ctx.luaScript : undefined, band11Editor)
       if (face.lua?.mode === 'face') {
         // The script draws above the face's static art and below its live elements.
         const at = normal.elements[0]?.type === 'image' && normal.elements[0].x === 0 && normal.elements[0].y === 0 ? 1 : 0
@@ -602,7 +607,7 @@ async function buildTarget(ctx: BuildContext, target: Target, rendered: Rendered
       // Several styles, or editable slots: the named-record layout, which the band needs to offer its face editor.
       const editable = inputs.some((i) => i.definition.elementsNormal.some((e) => e.type === 'slot'))
       binary = inputs.length > 1 || editable
-        ? await packMultiStyle(id, face.name, inputs, true, { oneBasedSingles: true, indexedPreviews: true, ...packExtras })
+        ? await packMultiStyle(id, face.name, inputs, true, { oneBasedSingles: true, indexedPreviews: true, band11Editor, ...packExtras })
         : await packFace(inputs[0]!.definition, inputs[0]!.images, true, packExtras)
     }
     const maxBytes = ctx.options.maxFaceBytes ?? MAX_FACE_BYTES

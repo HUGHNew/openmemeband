@@ -1,7 +1,7 @@
 // Writes Band 10 face files. Layout: docs/protocol/spec-face-rpk-formats.md §1 (single style) and §1.6 (multi-style).
 import { createHash } from 'node:crypto'
-import { DEFINITION_SIZE, FACE_HEADER_SIZE, MAIN_HEADER_SIZE, NAMED_FACE_BLOCK_SIZE, inspectFace } from './binary.ts'
-import { writeFixedString, writeI32LE, writeU16LE, writeU24LE, writeU32LE } from './bytes.ts'
+import { BAND10_HISTORY, DEFINITION_SIZE, FACE_HEADER_SIZE, MAIN_HEADER_SIZE, NAMED_FACE_BLOCK_SIZE, inspectFace } from './binary.ts'
+import { readU24LE, writeFixedString, writeI32LE, writeU16LE, writeU24LE, writeU32LE } from './bytes.ts'
 import {
   cropTransparentBorder,
   cropTransparentBorderList,
@@ -107,6 +107,7 @@ export interface FaceElement {
   script?: string
   /** Slot: what the user can pick from in the band's face editor; the first is the default. Box = width × height. */
   options?: SlotOption[]
+  band10History?: boolean
 }
 
 /** One choice of an editable slot. Its children's x,y are relative to the slot. */
@@ -181,7 +182,7 @@ interface PreparedFace {
   /** Groups (type 9): tap areas, flex rows and slot options. */
   groups: PreparedGroup[]
   /** Editable slots (type 8): each lists its options (groups) by index, the default first. */
-  editables: { options: number[] }[]
+  editables: Uint8Array[]
   definitionSize: number
   propertySize: number
 }
@@ -323,7 +324,7 @@ async function prepareFace(elements: FaceElement[], load: ImageLoader, compress:
   }
 
   const groups: PreparedGroup[] = []
-  const editables: { options: number[] }[] = []
+  const editables: Uint8Array[] = []
 
   /** Adds an element's resources and widget; returns what a base element or group child points at. */
   const prepare = (element: FaceElement, inGroup: boolean): { referenceType: 2 | 4 | 5 | 7 | 8 | 9; referenceIndex: number } => {
@@ -373,6 +374,11 @@ async function prepareFace(elements: FaceElement[], load: ImageLoader, compress:
     }
     if (element.type === 'slot') {
       if (inGroup) throw new Error('Slots can\'t sit inside a group')
+      if (element.band10History) {
+        if (element.options?.length) throw new Error('The firmware supplies the history slot options')
+        editables.push(BAND10_HISTORY)
+        return { referenceType: 8, referenceIndex: editables.length - 1 }
+      }
       if (!element.options?.length) throw new Error('A slot needs at least one option')
       const options = element.options.map((option) => {
         const children = option.children.map((child) => {
@@ -392,7 +398,10 @@ async function prepareFace(elements: FaceElement[], load: ImageLoader, compress:
         })
         return groups.length - 1
       })
-      editables.push({ options })
+      const record = new Uint8Array(4 + options.length * 4)
+      writeU32LE(record, 0, options.length)
+      options.forEach((option, i) => writeU32LE(record, 4 + i * 4, (9 << 24) | option))
+      editables.push(record)
       return { referenceType: 8, referenceIndex: editables.length - 1 }
     }
 
@@ -514,7 +523,7 @@ async function prepareFace(elements: FaceElement[], load: ImageLoader, compress:
 
   const definitionCount = preparedElements.length + singles.length + lists.length + animations.length + files.length + widgets.length + editables.length + groups.length
   const propertySize = preparedElements.length * 16 + animations.length * 12 + widgets.reduce((total, widget) => total + widgetPropertySize(widget), 0)
-    + editables.reduce((total, e) => total + 4 + 4 * e.options.length, 0) + groups.reduce((total, group) => total + groupPropertySize(group), 0)
+    + editables.reduce((total, e) => total + e.length, 0) + groups.reduce((total, group) => total + groupPropertySize(group), 0)
   return {
     elements: preparedElements,
     singles,
@@ -598,7 +607,9 @@ function makeWidgetProperty(widget: PreparedWidget): Uint8Array {
     property[3] = 0x20
     writeU24LE(property, 8, widget.listIndex ?? 0)
     property[11] = 3
-    writeU24LE(property, 12, 0x200)
+    // Band 11 光隙 uses 0x600 for AQI lists ending in the no-data frame.
+    const aqiFallback = source.dataSrc === '5031' && source.imageIndexList?.at(-1) === MAX_THRESHOLD
+    writeU24LE(property, 12, aqiFallback ? 0x600 : 0x200)
     // One signed 32-bit threshold per frame: temperatures go below zero and step counts past 65535.
     for (const [index, value] of (source.imageIndexList ?? []).entries()) {
       if (!Number.isInteger(value) || value < MIN_THRESHOLD || value > MAX_THRESHOLD) {
@@ -720,8 +731,13 @@ function findReusableFace(face: PreparedFace, blockPool: OffsetPool, facePool: O
   return singles && lists && files ? facePool.get(faceSignature(face, { singles, lists, files })) : undefined
 }
 
-function makeFaceData(face: PreparedFace, propertyStart: number, resources: ResourceOffsets): Uint8Array {
+function makeFaceData(face: PreparedFace, propertyStart: number, resources: ResourceOffsets, bases: number[] = []): Uint8Array {
   const output = new Uint8Array(face.definitionSize + face.propertySize)
+  const id = (type: number, index: number) => {
+    const value = index + (bases[type] ?? 0)
+    if (value > 0xffff) throw new Error('Too many definitions of type ' + type)
+    return value
+  }
   let definitionOffset = 0
   let propertyOffset = face.definitionSize
   let absolutePropertyOffset = propertyStart
@@ -732,50 +748,50 @@ function makeFaceData(face: PreparedFace, propertyStart: number, resources: Reso
     absolutePropertyOffset += 16
   }
   for (const resource of face.singles) {
-    writeDefinition(output, definitionOffset, resource.index, 2, resources.singles[resource.index] ?? 0, resource.block.length)
+    writeDefinition(output, definitionOffset, id(2, resource.index), 2, resources.singles[resource.index] ?? 0, resource.block.length)
     definitionOffset += DEFINITION_SIZE
   }
   for (const resource of face.lists) {
-    writeDefinition(output, definitionOffset, resource.index, 3, resources.lists[resource.index] ?? 0, resource.block.length)
+    writeDefinition(output, definitionOffset, id(3, resource.index), 3, resources.lists[resource.index] ?? 0, resource.block.length)
     definitionOffset += DEFINITION_SIZE
   }
   for (const [index] of face.animations.entries()) {
-    writeDefinition(output, definitionOffset, index, 4, absolutePropertyOffset, 12)
+    writeDefinition(output, definitionOffset, id(4, index), 4, absolutePropertyOffset, 12)
     definitionOffset += DEFINITION_SIZE
     absolutePropertyOffset += 12
   }
   for (const resource of face.files) {
-    writeDefinition(output, definitionOffset, resource.index, 5, resources.files[resource.index] ?? 0, resource.block.length)
+    writeDefinition(output, definitionOffset, id(5, resource.index), 5, resources.files[resource.index] ?? 0, resource.block.length)
     definitionOffset += DEFINITION_SIZE
   }
   for (const [index, widget] of face.widgets.entries()) {
     const size = widgetPropertySize(widget)
-    writeDefinition(output, definitionOffset, index, 7, absolutePropertyOffset, size)
+    writeDefinition(output, definitionOffset, id(7, index), 7, absolutePropertyOffset, size)
     definitionOffset += DEFINITION_SIZE
     absolutePropertyOffset += size
   }
   for (const [index, editable] of face.editables.entries()) {
-    const size = 4 + 4 * editable.options.length
-    writeDefinition(output, definitionOffset, index, 8, absolutePropertyOffset, size)
+    const size = editable.length
+    writeDefinition(output, definitionOffset, id(8, index), 8, absolutePropertyOffset, size)
     definitionOffset += DEFINITION_SIZE
     absolutePropertyOffset += size
   }
   for (const [index, group] of face.groups.entries()) {
     const size = groupPropertySize(group)
-    writeDefinition(output, definitionOffset, index, 9, absolutePropertyOffset, size)
+    writeDefinition(output, definitionOffset, id(9, index), 9, absolutePropertyOffset, size)
     definitionOffset += DEFINITION_SIZE
     absolutePropertyOffset += size
   }
 
   for (const element of face.elements) {
-    writeU24LE(output, propertyOffset, element.referenceIndex)
+    writeU24LE(output, propertyOffset, id(element.referenceType, element.referenceIndex))
     output[propertyOffset + 3] = element.referenceType
     writeU16LE(output, propertyOffset + 4, element.source.x & 0xffff)
     writeU16LE(output, propertyOffset + 6, element.source.y & 0xffff)
     propertyOffset += 16
   }
   for (const animation of face.animations) {
-    writeU24LE(output, propertyOffset, animation.listIndex)
+    writeU24LE(output, propertyOffset, id(3, animation.listIndex))
     output[propertyOffset + 3] = 3
     writeU16LE(output, propertyOffset + 4, animation.frameCount)
     writeU16LE(output, propertyOffset + 6, animation.intervalMs)
@@ -783,16 +799,23 @@ function makeFaceData(face: PreparedFace, propertyStart: number, resources: Reso
     propertyOffset += 12
   }
   for (const widget of face.widgets) {
-    const property = makeWidgetProperty(widget)
+    const property = makeWidgetProperty({
+      ...widget,
+      listIndex: widget.listIndex === undefined ? undefined : id(3, widget.listIndex),
+      singleIndex: widget.singleIndex === undefined ? undefined : id(2, widget.singleIndex),
+      backgroundIndex: widget.backgroundIndex === undefined ? undefined : id(2, widget.backgroundIndex),
+    })
     output.set(property, propertyOffset)
     propertyOffset += property.length
   }
-  const ref = (at: number, index: number, type: number) => { writeU24LE(output, at, index); output[at + 3] = type }
+  const ref = (at: number, index: number, type: number) => { writeU24LE(output, at, id(type, index)); output[at + 3] = type }
   for (const editable of face.editables) {
-    // u8 count, 0, 0, 0, then the options; the first is the default.
-    writeU32LE(output, propertyOffset, editable.options.length)
-    editable.options.forEach((option, i) => ref(propertyOffset + 4 + 4 * i, option, 9))
-    propertyOffset += 4 + 4 * editable.options.length
+    output.set(editable, propertyOffset)
+    for (let i = 0; i < editable[0]!; i++) {
+      const at = 4 + i * 4
+      ref(propertyOffset + at, readU24LE(editable, at), 9)
+    }
+    propertyOffset += editable.length
   }
   for (const group of face.groups) {
     // 36-byte name, icon ref, child count, kind, children; then the edit frame (slot options), the box (height first)
@@ -931,6 +954,7 @@ function styleNameBlock(name: string, kind: 0 | 1): Uint8Array {
 }
 
 export interface MultiStyleOptions extends PackOptions {
+  band11Editor?: boolean
   /** Number single-image definitions from 1 instead of 0 (as in the builds checked on a band). */
   oneBasedSingles?: boolean
   /** Let previews use the indexed (256-colour) encoding when they fit it, instead of forcing true colour. */
@@ -978,6 +1002,8 @@ export async function packMultiStyle(id: string, name: string, styles: StyleInpu
   const body: Uint8Array[] = []
   const blockPool = options.dedupeAcrossRecords ? createByteMap<number>() : undefined
   const facePool = options.dedupeAcrossRecords ? createByteMap<number>() : undefined
+  // Band 11 can resolve picker resources across styles. Shared records keep their original IDs.
+  const bases: number[] = []
   let firstPreview = 0
 
   /** Writes a record's definitions, resources and properties, or finds an identical record; returns its offset. */
@@ -986,7 +1012,12 @@ export async function packMultiStyle(id: string, name: string, styles: StyleInpu
     if (reused !== undefined) return reused
     const start = offset
     const resources = allocateFaceResources(face, start + face.definitionSize, blockPool)
-    const data = makeFaceData(face, resources.nextOffset, resources.offsets)
+    const data = makeFaceData(face, resources.nextOffset, resources.offsets, bases)
+    if (options.band11Editor) {
+      const counts = [0, 0, face.singles.length, face.lists.length, face.animations.length, face.files.length,
+        0, face.widgets.length, face.editables.length, face.groups.length]
+      counts.forEach((count, type) => { bases[type] = (bases[type] ?? 0) + count })
+    }
     facePool?.set(faceSignature(face, resources.offsets), start)
     body.push(data.slice(0, face.definitionSize), ...resources.emitted, data.slice(face.definitionSize))
     offset = resources.nextOffset + face.propertySize
