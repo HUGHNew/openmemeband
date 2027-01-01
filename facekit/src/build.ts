@@ -6,7 +6,7 @@ import path from 'node:path'
 import type { Browser } from 'playwright-core'
 import { LUA_APP_ID, packFace, packMultiStyle, type FaceDefinition, type FaceElement, type PackedFile, type StyleInput } from './format/pack.ts'
 import { encodeLvglImage } from './format/lvgl.ts'
-import { resizeRgba, quantizeRgba, type RgbaImage } from './format/image.ts'
+import { quantizeRgba, resizeRgba, type RgbaImage } from './format/image.ts'
 import { DEFAULT_SIMULATION } from './format/sources.ts'
 import { readPng, reduceForBand, toPng, isFullScreen } from './compile/colours.ts'
 import { fitLayers, partsOffScreen } from './compile/fit.ts'
@@ -166,11 +166,14 @@ async function packScreen(layers: Layer[], prefix: string, screen: ScreenGeometr
       if (layer.band10History && (screen.width !== 212 || screen.height !== 520)) {
         throw new Error('band10-history requires band-212x520')
       }
+      const editorImage = async (image: RgbaImage) => {
+        const part = (await reduceForBand(image, 'part')).image
+        return band11Editor ? resizeRgba(part, layer.width, layer.height) : part
+      }
       const options = await Promise.all(layer.options.map(async (option) => {
         const parts = await Promise.all(option.layers.map(packLayer))
-        const editorImage = (image: RgbaImage) => band11Editor ? resizeRgba(image, layer.width, layer.height) : image
-        const icon = editorImage((await reduceForBand(option.icon, 'part')).image)
-        const editFrame = editorImage((await reduceForBand(option.editFrame, 'part')).image)
+        const icon = await editorImage(option.icon)
+        const editFrame = await editorImage(option.editFrame)
         const tap = option.app !== undefined ? { tapApp: option.app } : {}
         return {
           element: {

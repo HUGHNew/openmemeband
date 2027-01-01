@@ -1,7 +1,7 @@
 // Writes Band 10 face files. Layout: docs/protocol/spec-face-rpk-formats.md §1 (single style) and §1.6 (multi-style).
 import { createHash } from 'node:crypto'
 import { BAND10_HISTORY, DEFINITION_SIZE, FACE_HEADER_SIZE, MAIN_HEADER_SIZE, NAMED_FACE_BLOCK_SIZE, inspectFace } from './binary.ts'
-import { readU24LE, writeFixedString, writeI32LE, writeU16LE, writeU24LE, writeU32LE } from './bytes.ts'
+import { writeFixedString, writeI32LE, writeU16LE, writeU24LE, writeU32LE } from './bytes.ts'
 import {
   cropTransparentBorder,
   cropTransparentBorderList,
@@ -182,7 +182,7 @@ interface PreparedFace {
   /** Groups (type 9): tap areas, flex rows and slot options. */
   groups: PreparedGroup[]
   /** Editable slots (type 8): each lists its options (groups) by index, the default first. */
-  editables: Uint8Array[]
+  editables: (number[] | Uint8Array)[]
   definitionSize: number
   propertySize: number
 }
@@ -195,6 +195,10 @@ export const MAX_THRESHOLD = 0x7fff_ffff
 
 function imageListKey(names: string[]): string {
   return names.join('\u0000')
+}
+
+function editablePropertySize(editable: number[] | Uint8Array): number {
+  return Array.isArray(editable) ? 4 + editable.length * 4 : editable.length
 }
 
 function widgetPropertySize(widget: PreparedWidget): number {
@@ -324,7 +328,7 @@ async function prepareFace(elements: FaceElement[], load: ImageLoader, compress:
   }
 
   const groups: PreparedGroup[] = []
-  const editables: Uint8Array[] = []
+  const editables: (number[] | Uint8Array)[] = []
 
   /** Adds an element's resources and widget; returns what a base element or group child points at. */
   const prepare = (element: FaceElement, inGroup: boolean): { referenceType: 2 | 4 | 5 | 7 | 8 | 9; referenceIndex: number } => {
@@ -398,10 +402,7 @@ async function prepareFace(elements: FaceElement[], load: ImageLoader, compress:
         })
         return groups.length - 1
       })
-      const record = new Uint8Array(4 + options.length * 4)
-      writeU32LE(record, 0, options.length)
-      options.forEach((option, i) => writeU32LE(record, 4 + i * 4, (9 << 24) | option))
-      editables.push(record)
+      editables.push(options)
       return { referenceType: 8, referenceIndex: editables.length - 1 }
     }
 
@@ -523,7 +524,7 @@ async function prepareFace(elements: FaceElement[], load: ImageLoader, compress:
 
   const definitionCount = preparedElements.length + singles.length + lists.length + animations.length + files.length + widgets.length + editables.length + groups.length
   const propertySize = preparedElements.length * 16 + animations.length * 12 + widgets.reduce((total, widget) => total + widgetPropertySize(widget), 0)
-    + editables.reduce((total, e) => total + e.length, 0) + groups.reduce((total, group) => total + groupPropertySize(group), 0)
+    + editables.reduce((total, e) => total + editablePropertySize(e), 0) + groups.reduce((total, group) => total + groupPropertySize(group), 0)
   return {
     elements: preparedElements,
     singles,
@@ -607,7 +608,7 @@ function makeWidgetProperty(widget: PreparedWidget): Uint8Array {
     property[3] = 0x20
     writeU24LE(property, 8, widget.listIndex ?? 0)
     property[11] = 3
-    // Band 11 光隙 uses 0x600 for AQI lists ending in the no-data frame.
+    // Band 11 face 120917426783 uses 0x600 for AQI lists ending in the no-data frame.
     const aqiFallback = source.dataSrc === '5031' && source.imageIndexList?.at(-1) === MAX_THRESHOLD
     writeU24LE(property, 12, aqiFallback ? 0x600 : 0x200)
     // One signed 32-bit threshold per frame: temperatures go below zero and step counts past 65535.
@@ -771,7 +772,7 @@ function makeFaceData(face: PreparedFace, propertyStart: number, resources: Reso
     absolutePropertyOffset += size
   }
   for (const [index, editable] of face.editables.entries()) {
-    const size = editable.length
+    const size = editablePropertySize(editable)
     writeDefinition(output, definitionOffset, id(8, index), 8, absolutePropertyOffset, size)
     definitionOffset += DEFINITION_SIZE
     absolutePropertyOffset += size
@@ -810,12 +811,13 @@ function makeFaceData(face: PreparedFace, propertyStart: number, resources: Reso
   }
   const ref = (at: number, index: number, type: number) => { writeU24LE(output, at, id(type, index)); output[at + 3] = type }
   for (const editable of face.editables) {
-    output.set(editable, propertyOffset)
-    for (let i = 0; i < editable[0]!; i++) {
-      const at = 4 + i * 4
-      ref(propertyOffset + at, readU24LE(editable, at), 9)
+    if (Array.isArray(editable)) {
+      writeU32LE(output, propertyOffset, editable.length)
+      editable.forEach((option, i) => ref(propertyOffset + 4 + i * 4, option, 9))
+    } else {
+      output.set(editable, propertyOffset)
     }
-    propertyOffset += editable.length
+    propertyOffset += editablePropertySize(editable)
   }
   for (const group of face.groups) {
     // 36-byte name, icon ref, child count, kind, children; then the edit frame (slot options), the box (height first)

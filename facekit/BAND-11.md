@@ -1,23 +1,9 @@
-# Facekit 手环 11 兼容性说明
+# Smart Band 11
 
-## 使用方式
+For `band-212x520`, set `"band11Editor": true` in `face.json` if the band shows a smaller outline or an image from another style. Facekit packs thumbnails and outlines at the slot's full size and assigns distinct resource IDs across styles and always-on screens. Identical screens can still share a record. The setting defaults to `false`.
 
-在 212 × 520 项目的 `face.json` 中设置 `"band11Editor": true`，启用手环 11 编辑器适配。默认关闭，已有表盘可继续沿用原有布局。此开关只应用于 Band 10/11 共用的打包目标。
+The band draws the history slot and its outline. Check the picker on the band after saving and switching styles.
 
-- 编辑器使用与组件同尺寸的图标和选框，避免缩略图在设备上再次缩小。用 `data-omb-frame-path` 指定组件局部坐标系中的 SVG 路径。路径只控制蓝框，点击区域仍为矩形。
-- 每种资源按实际写入的记录连续编号，覆盖图片、图片列表、动画、文件、数据组件、编辑槽和选项组。亮屏和 AOD 共同分配编号，顶层元素仍按记录排序。复用整条 AOD 记录时不重复分配编号。
-- 编辑时出现其他样式的图标或蓝框，应同时检查静态文字图片、选项缩略图、选框和组的子引用。只修改编辑槽编号仍可能出现错图。
+## AQI image lists
 
-## 原生历史图表
-
-在主页面放置空的 `data-omb-slot="band10-history"` 组件。用法见 [README](README.md)。来源为秩序多功能（120917353508）的 12 字节 type 8 记录。固件决定图表内容、选项和边框。手环 11 实测能显示已有步数、心率历史。睡眠和热量未验证为可用的原生历史类型。桌面预览会留空并发出提示。
-
-## AQI
-
-光隙（120917426783）的 AQI 图片列表使用数据源 `5031`。以 `2147483647` 作为无数据末帧时，打包器写入 `0x600`。其余列表仍写入 `0x200`。每个列表最多 255 帧。分级阈值、配色及数值分段由表盘定义。
-
-## 验证边界
-
-原厂样本中的相同编辑槽编号对应一致的定义。当两个样式的同类资源内容不同时，独立编号可以避免引用歧义。固件内部的查找机制未经确认。
-
-回归检查覆盖多样式编号、共用 AOD、AQI 标志、历史记录和异形选框。真机需验证安装、逐一切换样式、逐项更换数据、保存后再次进入编辑和息屏切换。模拟预览无法确认固件的选框定位。
+Band 11 face 120917426783 uses flags `0x600` for an AQI list (source `5031`) with a final no-data frame at `2147483647`. Facekit writes those flags for matching lists and `0x200` otherwise, regardless of `band11Editor`.

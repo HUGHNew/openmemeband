@@ -7,7 +7,7 @@ export const FACE_HEADER_SIZE = 0x58
 export const NAMED_FACE_BLOCK_SIZE = 0x48
 export const DEFINITION_SIZE = 16
 
-// Band 10 秩序多功能 (120917353508): shared by all six daytime styles at (0,309).
+// All six daytime styles of Band 10 face 120917353508 use this history record.
 export const BAND10_HISTORY = Uint8Array.of(0, 0, 0x30, 0, 0x92, 0x0c, 0, 0, 0, 0, 0, 0)
 
 export function isBand10History(buffer: Uint8Array, d: Definition): boolean {
