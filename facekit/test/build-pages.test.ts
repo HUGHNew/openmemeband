@@ -63,20 +63,12 @@ describe.skipIf(!haveChromium)('facekit build: pages', () => {
     expect(alpha(54, 37)).toBeGreaterThan(0)
     // The band skips slot children left of or above the slot; the 1px padding of a left-aligned number is nudged in.
     expect(line.options.every((o) => o.children.every((c) => c.x >= line.x && c.y >= line.y))).toBe(true)
-  })
 
-  it('packs full-size thumbnails and outlines for the Band 11 editor', async () => {
-    const dir = path.join(tmp, 'band11-slots-src')
-    await cp(path.join(ROOT, 'test/fixtures/slots'), dir, { recursive: true })
-    await cp(path.join(ROOT, 'templates/basic/assets'), path.join(dir, 'assets'), { recursive: true })
-    const file = path.join(dir, 'face.json')
-    const face = JSON.parse(await readFile(file, 'utf8'))
-    await writeFile(file, JSON.stringify({ ...face, targets: ['band11-212x520'] }))
-    const result = await buildProject(dir, { id: '712345680', out: path.join(tmp, 'band11-slots'), browser })
-    expect(result.report.errors).toEqual([])
-    const slots = result.decoded!.styles[0]!.normal.filter((e) => e.kind === 'slot')
-    expect(slots).toHaveLength(2)
-    for (const slot of slots) {
+    // The Band 11 editor scales the full-size images on the device.
+    const band11 = result.targets.find((t) => t.id === 'band11-212x520')!
+    const full = band11.decoded!.styles[0]!.normal.filter((e) => e.kind === 'slot')
+    expect(full).toHaveLength(2)
+    for (const slot of full) {
       for (const option of slot.options) {
         expect([option.icon.width, option.icon.height]).toEqual([slot.width, slot.height])
         expect([option.editFrame.width, option.editFrame.height]).toEqual([slot.width, slot.height])

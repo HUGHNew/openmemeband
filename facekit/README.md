@@ -206,7 +206,9 @@ For a non-rectangular picker outline, set `data-omb-frame-path` on the slot to a
 <div data-omb-slot="band10-history" style="position:absolute;left:0;top:309px;width:212px;height:76px"></div>
 ```
 
-The band draws the hourly chart at the slot's position. The Band 11 picker offers steps and heart rate. Facekit leaves the slot blank in previews. See [Band 11 editor settings](BAND-11.md).
+The band draws the chart and its outline. Facekit leaves it blank in previews. The slot from Band 10 face 120917353508 (o66cn v3.1.33) showed existing steps and heart rate data on a Xiaomi Smart Band 11 (firmware version unknown).
+
+Facekit assigns distinct resource IDs across styles and always-on screens. Identical screens can share a record. A two-style face installed on the Band 11 with separate slot IDs. Check the outlines on the band after saving and switching styles.
 
 **Animations.** `<img data-omb-anim src="cat.gif">` plays a GIF or animated WebP on the band. Size and place the `<img>` like any other; Facekit fits every frame to its box (`object-fit` fill, contain or cover, centred) and cuts it at the screen edge.
 
@@ -259,6 +261,8 @@ Run `facekit sources` for the live list. ✓ means the source has been seen work
 | `locked` | 0/1 | | |
 
 Also available. Seen working on a band (2026-12-07): `hour12` (1–12 whatever the setting), `is24h`, `stepGoal`, `standPercent`, `humidity`, `heartRateMin`/`heartRateMax`, `sunsetHour`/`sunsetMinute`, `alarmHour`/`alarmMinute`, `worldHour`/`worldMinute`; `uv` and `charging` (2026-12-10). Not yet checked: `secondTens`/`secondOnes`, `dayTens`/`dayOnes`, `calorieGoal`, `exerciseMinutes`, `exercisePercent`, `spo2` (shows `--` with no reading), `temperatureF`, `aqi`, `tempMax`/`tempMin`, `sunriseHour`/`sunriseMinute`. `facekit sources` lists their ranges.
+
+For `aqi` image lists, use `2147483647` as the last value for a no-data frame. Facekit then writes `0x600` instead of `0x200`, as in Band 11 face 120917426783.
 
 ### Lua
 

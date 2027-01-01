@@ -150,7 +150,6 @@ const FACES: Record<string, { pack: (target: Target) => Promise<Uint8Array>; tar
     pack: (t) => pack(t, [{ normal: parts }]),
     sha256: {
       'band-212x520': 'f1111c1bc4f6c758c1d312f0c28bb537207eccbf22ac3aba8b0d34520dbb4354',
-      'band11-212x520': 'f1111c1bc4f6c758c1d312f0c28bb537207eccbf22ac3aba8b0d34520dbb4354',
       'band-192x490': '661b46da9ff1427cc487719d81083fd872f8d6fe119a820f05dccc60f598f249',
       'band-336x480': '2ac4bead358047426b6a9eab380193f8533605d9dc6703b3aca180e670af5ec1',
       'watch-432x514': 'cc29a4c7e74f663948836dd9c3fd5dec2c3b015889c1d85635fdf169e97ee535',
@@ -160,7 +159,6 @@ const FACES: Record<string, { pack: (target: Target) => Promise<Uint8Array>; tar
     pack: (t) => pack(t, [{ normal: parts, aod: alwaysOn }]),
     sha256: {
       'band-212x520': '017c8c36da53a16ccf4d8ff927236b2e454eb5eb7ae9d22f702945f83b491daa',
-      'band11-212x520': '017c8c36da53a16ccf4d8ff927236b2e454eb5eb7ae9d22f702945f83b491daa',
       'band-192x490': '2669724f6f8cf7d1f129c37eb5b8073e3d87d2f872098bea72c5b801e3a0f6b9',
       'band-336x480': '6a6a115c0c844fa68dc022018dcaab5bb9a33f0cbf1f8af6d7eef12d697b8980',
       'watch-432x514': '710d82ff8ac7fbe98c97b55cd4e8ea10694c71bcf5f62c11ce00860b69c8c491',
@@ -170,7 +168,6 @@ const FACES: Record<string, { pack: (target: Target) => Promise<Uint8Array>; tar
     pack: (t) => pack(t, [{ normal: parts, aod: parts }]),
     sha256: {
       'band-212x520': '4cb00dc43b6ef0be0344d12693dc229e9e69f0eac3f0bbe47c6712c11b472084',
-      'band11-212x520': '4cb00dc43b6ef0be0344d12693dc229e9e69f0eac3f0bbe47c6712c11b472084',
       'band-192x490': '7fb690773c6925f626e688e1fa734effe4df939b821f2be8d12d5233bddea6df',
       'band-336x480': 'ea4a312adc4b05f50fdc7600850ca5d58c7ceba298b2d6500b1d53c10303fc98',
       'watch-432x514': '223553676482e97700a48660a55d2efb58df673e080c527078b7ea10493781ad',
@@ -180,7 +177,6 @@ const FACES: Record<string, { pack: (target: Target) => Promise<Uint8Array>; tar
     pack: (t) => pack(t, [{ normal: parts, aod: alwaysOn }], { share: false, smallPreview: false }),
     sha256: {
       'band-212x520': 'fa24d86638c3160b8a88f7af26b82cc198c7e57229e28f846c365f26df51d820',
-      'band11-212x520': 'fa24d86638c3160b8a88f7af26b82cc198c7e57229e28f846c365f26df51d820',
       'band-192x490': '7a53fe2775402e8aa313b5037df288cc24438d6aa5116bf98db647102256f15e',
       'band-336x480': '7db190d8e204d82c88821f5b06a1661fc67099a80cfc65316491fb8ae0c74a44',
       'watch-432x514': 'e35365764050769ab7225abc589ae449f966b068264ba7a7548a315602d1c4a9',
@@ -190,7 +186,6 @@ const FACES: Record<string, { pack: (target: Target) => Promise<Uint8Array>; tar
     pack: (t) => pack(t, [{ normal: parts, aod: alwaysOn }], { compress: false }),
     sha256: {
       'band-212x520': 'adc3761e5daedf302a49b9d17ce8fffdb5b8ed07cbeb72f841149c217cdc3d3b',
-      'band11-212x520': 'adc3761e5daedf302a49b9d17ce8fffdb5b8ed07cbeb72f841149c217cdc3d3b',
       'band-192x490': '7f191824a4625de5506e557799c9b98c3edc2859e0c6560a408bc018dcc64550',
       'band-336x480': 'af96f40daed45eb623b5542d01a91daae01e64c5e5e4f5ce535b0bc1f77359e2',
       'watch-432x514': '9b536d1148f95903fba3636d23017af9dd32d29ca0d7482f2a86cf8d9d72698a',
@@ -200,7 +195,6 @@ const FACES: Record<string, { pack: (target: Target) => Promise<Uint8Array>; tar
     pack: (t) => pack(t, looks()),
     sha256: {
       'band-212x520': 'e7497fd72187e39ec4f6e76c0036807a65bbcdfe4d9fee5a7d5b401abdc5f1b2',
-      'band11-212x520': 'e7497fd72187e39ec4f6e76c0036807a65bbcdfe4d9fee5a7d5b401abdc5f1b2',
       'band-192x490': 'f5b57aa471e358b152b385b89abb9a54f96d7151c953d5e3d4eb0adcba532fee',
       'band-336x480': '6dacc831b4ad918c6e061d4b11a3f246aafa823328de648109368c8a5054a767',
       'watch-432x514': '291438757469e9ed2763c36ce618942e330af852ba044ed249d638f6bec17243',
@@ -210,7 +204,6 @@ const FACES: Record<string, { pack: (target: Target) => Promise<Uint8Array>; tar
     pack: (t) => pack(t, looks(alwaysOn)),
     sha256: {
       'band-212x520': 'c4abf84b68108ae9622f569afec4fcf239189b491dc5b897ef0d02a7e5ff71ec',
-      'band11-212x520': 'c4abf84b68108ae9622f569afec4fcf239189b491dc5b897ef0d02a7e5ff71ec',
       'band-192x490': 'fd2f26d0e80e703dfe3fd6334bbf474019ce02577a36b096c4621452664e7f2a',
       'band-336x480': '588229d028d03302bcf91386b72bfb61091c0e024e6b2be21c9976c85913411c',
       'watch-432x514': '046b2ab8c7ea9108cbd25afe5e3da0c424a5f94c1e51a9fe711549829636812a',
@@ -220,7 +213,6 @@ const FACES: Record<string, { pack: (target: Target) => Promise<Uint8Array>; tar
     pack: (t) => pack(t, looks(alwaysOn), { share: false, smallPreview: false }),
     sha256: {
       'band-212x520': '6a3739a953e41480c267ed240f2971164fd56ffa014646aa653ec7101c246882',
-      'band11-212x520': '6a3739a953e41480c267ed240f2971164fd56ffa014646aa653ec7101c246882',
       'band-192x490': '88a9fe0a851dd2fa692230ada1cab8916b738571ea2b7cae26324527fcbdae16',
       'band-336x480': 'e4838cf55b3f0b0896280408ba853888d76cf389378d83118aac3785bbecee6f',
       'watch-432x514': 'c35bc7401a9c00b72fef0d064416fd74d3d930d9a4aaf4032208b7e0c30fe0bb',
@@ -230,7 +222,6 @@ const FACES: Record<string, { pack: (target: Target) => Promise<Uint8Array>; tar
     pack: async (t) => pack(t, await animation()),
     sha256: {
       'band-212x520': '3d72c764fd47c69b3c92952f7cf33d56907360a32a528018d2560e763b6e9e54',
-      'band11-212x520': '3d72c764fd47c69b3c92952f7cf33d56907360a32a528018d2560e763b6e9e54',
       'band-192x490': '508619328a71c81e3388cf585c25e13c83dc55df17672ad05df76f8af958a7aa',
       'band-336x480': 'a9aaf83bb0aabbac1a7801346c4400920a885561c02f688a2bd30987f604b248',
       'watch-432x514': '057d4862d7c8b049a758bd5916ed2dcaa5a561324b212c4eae91db9302e0150d',
@@ -240,7 +231,6 @@ const FACES: Record<string, { pack: (target: Target) => Promise<Uint8Array>; tar
     pack: (t) => pack(t, slots),
     sha256: {
       'band-212x520': 'c10559267ad467051f19ba2cf50fa786fe69dbf0ac038de2a3ef5f1cec5b43cd',
-      'band11-212x520': 'c10559267ad467051f19ba2cf50fa786fe69dbf0ac038de2a3ef5f1cec5b43cd',
       'band-192x490': '7be6d4b0e01e0e142392dc77ba180448e5ff15eae56028fc599d20ad25ff286d',
       'band-336x480': 'c2746e52a1ffe75cde17152a8a07c91877a6a7024560ca94fedb9bc674bc3504',
       'watch-432x514': '3279b5806a3287516938e1b68d3b5fd6dee99385cb4001350a11b3df04357086',
@@ -251,7 +241,6 @@ const FACES: Record<string, { pack: (target: Target) => Promise<Uint8Array>; tar
     targets: ['band-212x520', 'band11-212x520'],
     sha256: {
       'band-212x520': '3e1ee476b85bb81fa845c9af14002a13205bdc3d1e60b8540ca8cd6ec93ddab9',
-      'band11-212x520': '3e1ee476b85bb81fa845c9af14002a13205bdc3d1e60b8540ca8cd6ec93ddab9',
     },
   },
   'Lua app': {
@@ -259,7 +248,6 @@ const FACES: Record<string, { pack: (target: Target) => Promise<Uint8Array>; tar
     targets: ['band-212x520', 'band11-212x520'],
     sha256: {
       'band-212x520': '3a4682ed6c1b65be70b26321fd7b356ffb9d8282b80c610ffa8711b5b3328c6d',
-      'band11-212x520': '3a4682ed6c1b65be70b26321fd7b356ffb9d8282b80c610ffa8711b5b3328c6d',
     },
   },
 }
@@ -271,7 +259,8 @@ describe('packed bytes', () => {
       for (const target of TARGETS.filter((t) => !face.targets || face.targets.includes(t.id))) {
         packed[target.id] = createHash('sha256').update(await face.pack(target)).digest('hex')
       }
-      expect(packed).toEqual(face.sha256)
+      // The two 212×520 targets use the same binary format. Slot sizing happens before packing.
+      expect(packed).toEqual({ ...face.sha256, 'band11-212x520': face.sha256['band-212x520'] })
     })
   }
 

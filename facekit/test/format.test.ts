@@ -491,20 +491,14 @@ describe('packer', () => {
   })
 
   it('assigns distinct resource IDs across styles and shares the always-on record', async () => {
-    const styles: StyleInput[] = ['Native', 'Custom'].map((name, i) => ({
-      name,
-      images: { normal: loader, aod: loader },
-      definition: {
-        ...definition(name),
-        elementsNormal: [
-          ...definition(name).elementsNormal,
-          i === 0 ? { type: 'slot', x: 0, y: 100, band10History: true } : {
-            type: 'slot', x: 10, y: 100, width: 100, height: 50,
-            options: [{ name: 'Badge', icon: 'b0', editFrame: 'b1', children: [{ type: 'image', x: 0, y: 0, image: 'b0' }] }],
-          },
-        ],
-      },
-    }))
+    const native = definition('Native')
+    native.elementsNormal.push({ type: 'slot', x: 0, y: 100, band10History: true })
+    const custom = definition('Custom')
+    custom.elementsNormal.push({
+      type: 'slot', x: 10, y: 100, width: 100, height: 50,
+      options: [{ name: 'Badge', icon: 'b0', editFrame: 'b1', children: [{ type: 'image', x: 0, y: 0, image: 'b0' }] }],
+    })
+    const styles = [native, custom].map((def) => ({ name: def.name, definition: def, images: { normal: loader, aod: loader } }))
     const bin = await packMultiStyle('712345678', 'Dual', styles, true, { dedupeAcrossRecords: true, oneBasedSingles: true })
     const { faces } = inspectFace(bin)
     expect(faces[3]!.header.sections[0].offset).toBe(faces[1]!.header.sections[0].offset)
