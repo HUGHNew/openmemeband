@@ -490,7 +490,7 @@ describe('packer', () => {
     expect(px(6 + 180, 405)).toEqual([0, 0, 255])
   })
 
-  it('assigns distinct Band 11 slot IDs across styles and shares the always-on record', async () => {
+  it('assigns distinct resource IDs across styles and shares the always-on record', async () => {
     const styles: StyleInput[] = ['Native', 'Custom'].map((name, i) => ({
       name,
       images: { normal: loader, aod: loader },
@@ -505,14 +505,12 @@ describe('packer', () => {
         ],
       },
     }))
-    const opts = { dedupeAcrossRecords: true, oneBasedSingles: true }
-    const normal = await packMultiStyle('712345678', 'Dual', styles, true, opts)
-    const bin = await packMultiStyle('712345678', 'Dual', styles, true, { ...opts, band11Editor: true })
+    const bin = await packMultiStyle('712345678', 'Dual', styles, true, { dedupeAcrossRecords: true, oneBasedSingles: true })
     const { faces } = inspectFace(bin)
     expect(faces[3]!.header.sections[0].offset).toBe(faces[1]!.header.sections[0].offset)
     const ids = faces.slice(0, 3).flatMap((f) => f.definitions.filter((d) => d.type !== 0).map((d) => [d.type, d.index].join(':')))
     expect(new Set(ids).size).toBe(ids.length)
-    expect(decodeFaceFile(bin).styles).toEqual(decodeFaceFile(normal).styles)
+    expect(decodeFaceFile(bin).styles[1]!.normal.at(-1)).toMatchObject({ kind: 'slot', options: [{ name: 'Badge' }] })
   })
 
   it('sets the no-data flag only for AQI lists ending at the maximum threshold', async () => {

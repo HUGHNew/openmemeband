@@ -849,6 +849,10 @@ function makeFaceData(face: PreparedFace, propertyStart: number, resources: Reso
     if (group.script !== undefined) ref(at, group.script, 5)
     propertyOffset += groupPropertySize(group)
   }
+  // The editor can resolve references across records. Shared records keep their original IDs.
+  const counts = [0, 0, face.singles.length, face.lists.length, face.animations.length, face.files.length,
+    0, face.widgets.length, face.editables.length, face.groups.length]
+  counts.forEach((count, type) => { bases[type] = (bases[type] ?? 0) + count })
   return output
 }
 
@@ -903,7 +907,8 @@ export async function packFace(
   const previewAlloc = allocateBlock(preview, normalPropertyStart + normal.propertySize, blockPool)
   const previewOffset = previewAlloc.offset
   const normalResources = allocateFaceResources(normal, previewAlloc.nextOffset, blockPool)
-  const normalData = makeFaceData(normal, normalPropertyStart, normalResources.offsets)
+  const bases: number[] = []
+  const normalData = makeFaceData(normal, normalPropertyStart, normalResources.offsets, bases)
   facePool?.set(faceSignature(normal, normalResources.offsets), normalDefinitionStart)
 
   let aodDefinitionStart = 0
@@ -917,7 +922,7 @@ export async function packFace(
       const aodPropertyStart = aodDefinitionStart + aod.definitionSize
       const aodResourceStart = aodPropertyStart + aod.propertySize
       const aodResources = allocateFaceResources(aod, aodResourceStart, blockPool)
-      const aodData = makeFaceData(aod, aodPropertyStart, aodResources.offsets)
+      const aodData = makeFaceData(aod, aodPropertyStart, aodResources.offsets, bases)
       facePool?.set(faceSignature(aod, aodResources.offsets), aodDefinitionStart)
       aodParts.push(aodData, ...aodResources.emitted)
     }
@@ -956,7 +961,6 @@ function styleNameBlock(name: string, kind: 0 | 1): Uint8Array {
 }
 
 export interface MultiStyleOptions extends PackOptions {
-  band11Editor?: boolean
   /** Number single-image definitions from 1 instead of 0 (as in the builds checked on a band). */
   oneBasedSingles?: boolean
   /** Let previews use the indexed (256-colour) encoding when they fit it, instead of forcing true colour. */
@@ -1004,7 +1008,6 @@ export async function packMultiStyle(id: string, name: string, styles: StyleInpu
   const body: Uint8Array[] = []
   const blockPool = options.dedupeAcrossRecords ? createByteMap<number>() : undefined
   const facePool = options.dedupeAcrossRecords ? createByteMap<number>() : undefined
-  // Band 11 can resolve picker resources across styles. Shared records keep their original IDs.
   const bases: number[] = []
   let firstPreview = 0
 
@@ -1015,11 +1018,6 @@ export async function packMultiStyle(id: string, name: string, styles: StyleInpu
     const start = offset
     const resources = allocateFaceResources(face, start + face.definitionSize, blockPool)
     const data = makeFaceData(face, resources.nextOffset, resources.offsets, bases)
-    if (options.band11Editor) {
-      const counts = [0, 0, face.singles.length, face.lists.length, face.animations.length, face.files.length,
-        0, face.widgets.length, face.editables.length, face.groups.length]
-      counts.forEach((count, type) => { bases[type] = (bases[type] ?? 0) + count })
-    }
     facePool?.set(faceSignature(face, resources.offsets), start)
     body.push(data.slice(0, face.definitionSize), ...resources.emitted, data.slice(face.definitionSize))
     offset = resources.nextOffset + face.propertySize

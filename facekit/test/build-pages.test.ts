@@ -71,7 +71,7 @@ describe.skipIf(!haveChromium)('facekit build: pages', () => {
     await cp(path.join(ROOT, 'templates/basic/assets'), path.join(dir, 'assets'), { recursive: true })
     const file = path.join(dir, 'face.json')
     const face = JSON.parse(await readFile(file, 'utf8'))
-    await writeFile(file, JSON.stringify({ ...face, band11Editor: true }))
+    await writeFile(file, JSON.stringify({ ...face, targets: ['band11-212x520'] }))
     const result = await buildProject(dir, { id: '712345680', out: path.join(tmp, 'band11-slots'), browser })
     expect(result.report.errors).toEqual([])
     const slots = result.decoded!.styles[0]!.normal.filter((e) => e.kind === 'slot')

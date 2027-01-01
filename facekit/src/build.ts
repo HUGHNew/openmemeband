@@ -17,7 +17,7 @@ import { drawElements, type DrawElement } from './render/draw.ts'
 import { framesPng, renderTile, sheetPng } from './render/sheets.ts'
 import { checkLuaSource, CONFIRMED_TOPICS, describeTopic, LUA_ROOT, runLua } from './lua/run.ts'
 import { makeLuaPreview, type LuaPreview } from './lua/preview.ts'
-import { DEFAULT_TARGET_ID, DESIGN_SCREEN, fitTransform, TARGETS, targetById, type ScreenGeometry, type Target } from './targets.ts'
+import { DEFAULT_TARGET_ID, DESIGN_SCREEN, fitTransform, TARGETS, targetById, type Target } from './targets.ts'
 
 /** One target's result in report.json. */
 export interface TargetReport {
@@ -104,7 +104,7 @@ const AOD_LIT_WARN = 0.3
 
 interface PackedScreen { elements: FaceElement[]; images: Map<string, RgbaImage>; draw: DrawElement[] }
 
-async function packScreen(layers: Layer[], prefix: string, screen: ScreenGeometry, luaScript?: string, band11Editor = false): Promise<PackedScreen> {
+async function packScreen(layers: Layer[], prefix: string, screen: Target, luaScript?: string): Promise<PackedScreen> {
   const elements: FaceElement[] = []
   const images = new Map<string, RgbaImage>()
   const draw: DrawElement[] = []
@@ -164,11 +164,11 @@ async function packScreen(layers: Layer[], prefix: string, screen: ScreenGeometr
     }
     if (layer.kind === 'slot') {
       if (layer.band10History && (screen.width !== 212 || screen.height !== 520)) {
-        throw new Error('band10-history requires band-212x520')
+        throw new Error('band10-history requires a 212×520 band')
       }
       const editorImage = async (image: RgbaImage) => {
         const part = (await reduceForBand(image, 'part')).image
-        return band11Editor ? resizeRgba(part, layer.width, layer.height) : part
+        return screen.id === 'band11-212x520' ? resizeRgba(part, layer.width, layer.height) : part
       }
       const options = await Promise.all(layer.options.map(async (option) => {
         const parts = await Promise.all(option.layers.map(packLayer))
@@ -500,7 +500,10 @@ async function buildInto(
         return finish()
       }
       sharedWarnings(rendered.flatMap((s) => [...s.main.warnings, ...(s.aod?.warnings ?? [])]).filter((w, i, all) => all.indexOf(w) === i))
-      for (const target of buildable) results.push(await buildTarget(ctx, target, rendered, target.id !== DEFAULT_TARGET_ID, reports.get(target.id)!, log))
+      for (const target of buildable) {
+        const fit = target.width !== DESIGN_SCREEN.width || target.height !== DESIGN_SCREEN.height
+        results.push(await buildTarget(ctx, target, rendered, fit, reports.get(target.id)!, log))
+      }
     }
     for (const r of results) reports.get(r.id)!.warnings.push(...previewWarnings)
     for (const r of results) for (const f of await targetFiles(r.outDir)) report.files.push(`${r.id}/${f}`)
@@ -542,7 +545,6 @@ async function renderStyles(ctx: BuildContext, screen: typeof DESIGN_PAGE, respo
 async function buildTarget(ctx: BuildContext, target: Target, rendered: RenderedStyle[], fit: boolean, r: TargetReport, log: (line: string) => void): Promise<TargetResult> {
   const { project, id } = ctx
   const { face } = project
-  const band11Editor = face.band11Editor && target.records === 'band10'
   const outDir = path.join(ctx.outDir, target.id)
   const tag = ctx.several ? `[${target.id}] ` : ''
   try {
@@ -561,7 +563,7 @@ async function buildTarget(ctx: BuildContext, target: Target, rendered: Rendered
       const layersFor = async (screen: Screen) => (fit ? fitLayers(screen.layers, DESIGN_SCREEN, target) : screen.layers)
       const mainLayers = await layersFor(style.main)
       if (checkCorners) for (const name of partsOffScreen(mainLayers, target)) offScreen.add(name)
-      const normal = await packScreen(mainLayers, `s${si}n`, target, face.lua?.mode === 'app' ? ctx.luaScript : undefined, band11Editor)
+      const normal = await packScreen(mainLayers, `s${si}n`, target, face.lua?.mode === 'app' ? ctx.luaScript : undefined)
       if (face.lua?.mode === 'face') {
         // The script draws above the face's static art and below its live elements.
         const at = normal.elements[0]?.type === 'image' && normal.elements[0].x === 0 && normal.elements[0].y === 0 ? 1 : 0
@@ -610,7 +612,7 @@ async function buildTarget(ctx: BuildContext, target: Target, rendered: Rendered
       // Several styles, or editable slots: the named-record layout, which the band needs to offer its face editor.
       const editable = inputs.some((i) => i.definition.elementsNormal.some((e) => e.type === 'slot'))
       binary = inputs.length > 1 || editable
-        ? await packMultiStyle(id, face.name, inputs, true, { oneBasedSingles: true, indexedPreviews: true, band11Editor, ...packExtras })
+        ? await packMultiStyle(id, face.name, inputs, true, { oneBasedSingles: true, indexedPreviews: true, ...packExtras })
         : await packFace(inputs[0]!.definition, inputs[0]!.images, true, packExtras)
     }
     const maxBytes = ctx.options.maxFaceBytes ?? MAX_FACE_BYTES
