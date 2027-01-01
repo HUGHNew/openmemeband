@@ -11,7 +11,7 @@ import {
 } from '../src/format/image.ts'
 import { decodeRle, encodeRle } from '../src/format/rle.ts'
 import { packFace, packMultiStyle, type FaceDefinition, type StyleInput } from '../src/format/pack.ts'
-import { inspectFace } from '../src/format/binary.ts'
+import { inspectFace, isBand10History } from '../src/format/binary.ts'
 import { decodeFaceFile } from '../src/render/decode.ts'
 import { drawElements } from '../src/render/draw.ts'
 import { DEFAULT_SIMULATION } from '../src/format/sources.ts'
@@ -529,9 +529,21 @@ describe('packer', () => {
     const bin = await packFace(def, { normal: loader, aod: loader })
     const face = inspectFace(bin).faces[0]!
     const slot = face.definitions.find((d) => d.type === 8)!
-    expect(Array.from(bin.slice(slot.offset, slot.offset + slot.length))).toEqual([0, 0, 48, 0, 146, 12, 0, 0, 0, 0, 0, 0])
+    expect(slot.length).toBe(12)
+    const view = new DataView(bin.buffer, bin.byteOffset + slot.offset, slot.length)
+    expect(view.getUint16(0, true)).toBe(0)
+    expect(view.getUint16(2, true)).toBe(3 << 4)
+    expect(view.getUint16(4, true)).toBe(0x0c92)
+    expect(view.getUint16(6, true)).toBe(0)
+    expect(view.getUint32(8, true)).toBe(0)
     expect(face.elements[0]).toMatchObject({ kind: 'band10-history', x: 0, y: 309 })
     expect(decodeFaceFile(bin).warnings.join(' ')).toContain('history slot omitted')
+    expect(isBand10History(bin.subarray(0, slot.offset + 11), slot)).toBe(false)
+    for (const at of [0, 2, 4, 6, 8]) {
+      const other = bin.slice()
+      other[slot.offset + at] ^= 1
+      expect(isBand10History(other, slot)).toBe(false)
+    }
   })
 
   it('writes editable slots (type 8) with named options, picker icons and edit frames, and decodes them back', async () => {

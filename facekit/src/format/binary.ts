@@ -7,11 +7,17 @@ export const FACE_HEADER_SIZE = 0x58
 export const NAMED_FACE_BLOCK_SIZE = 0x48
 export const DEFINITION_SIZE = 16
 
-// All six daytime styles of Band 10 face 120917353508 use this history record.
-export const BAND10_HISTORY = Uint8Array.of(0, 0, 0x30, 0, 0x92, 0x0c, 0, 0, 0, 0, 0, 0)
+export const SYSTEM_SLOT_SIZE = 12
+export const SYSTEM_SLOT_TYPE = 3
+export const STEP_HISTORY_ID = 0x0c92
 
 export function isBand10History(buffer: Uint8Array, d: Definition): boolean {
-  return d.type === 8 && d.length === BAND10_HISTORY.length && BAND10_HISTORY.every((v, i) => buffer[d.offset + i] === v)
+  const p = d.offset
+  if (d.type !== 8 || d.length !== SYSTEM_SLOT_SIZE || p + d.length > buffer.length) return false
+  // Only the plain steps slot with no local options or extra flags is supported.
+  return readU16LE(buffer, p) === 0 && readU16LE(buffer, p + 2) === (SYSTEM_SLOT_TYPE << 4)
+    && readU16LE(buffer, p + 4) === STEP_HISTORY_ID && readU16LE(buffer, p + 6) === 0
+    && readU32LE(buffer, p + 8) === 0
 }
 
 export type DefinitionType = 0 | 2 | 3 | 4 | 5 | 7 | 8 | 9

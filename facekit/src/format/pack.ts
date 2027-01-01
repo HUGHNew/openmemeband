@@ -1,6 +1,6 @@
 // Writes Band 10 face files. Layout: docs/protocol/spec-face-rpk-formats.md §1 (single style) and §1.6 (multi-style).
 import { createHash } from 'node:crypto'
-import { BAND10_HISTORY, DEFINITION_SIZE, FACE_HEADER_SIZE, MAIN_HEADER_SIZE, NAMED_FACE_BLOCK_SIZE, inspectFace } from './binary.ts'
+import { DEFINITION_SIZE, FACE_HEADER_SIZE, MAIN_HEADER_SIZE, NAMED_FACE_BLOCK_SIZE, STEP_HISTORY_ID, SYSTEM_SLOT_SIZE, SYSTEM_SLOT_TYPE, inspectFace } from './binary.ts'
 import { writeFixedString, writeI32LE, writeU16LE, writeU24LE, writeU32LE } from './bytes.ts'
 import {
   cropTransparentBorder,
@@ -171,6 +171,8 @@ interface PreparedWidget {
   backgroundIndex?: number
 }
 
+type PreparedSlot = number[] | { widgetId: number; parameter: number }
+
 interface PreparedFace {
   elements: PreparedElement[]
   singles: BinaryResource[]
@@ -181,8 +183,8 @@ interface PreparedFace {
   widgets: PreparedWidget[]
   /** Groups (type 9): tap areas, flex rows and slot options. */
   groups: PreparedGroup[]
-  /** Editable slots (type 8): each lists its options (groups) by index, the default first. */
-  editables: (number[] | Uint8Array)[]
+  /** Editable slots (type 8): local group indices (default first) or a system widget. */
+  editables: PreparedSlot[]
   definitionSize: number
   propertySize: number
 }
@@ -197,8 +199,8 @@ function imageListKey(names: string[]): string {
   return names.join('\u0000')
 }
 
-function editablePropertySize(editable: number[] | Uint8Array): number {
-  return Array.isArray(editable) ? 4 + editable.length * 4 : editable.length
+function editablePropertySize(editable: PreparedSlot): number {
+  return Array.isArray(editable) ? 4 + editable.length * 4 : SYSTEM_SLOT_SIZE
 }
 
 function widgetPropertySize(widget: PreparedWidget): number {
@@ -328,7 +330,7 @@ async function prepareFace(elements: FaceElement[], load: ImageLoader, compress:
   }
 
   const groups: PreparedGroup[] = []
-  const editables: (number[] | Uint8Array)[] = []
+  const editables: PreparedSlot[] = []
 
   /** Adds an element's resources and widget; returns what a base element or group child points at. */
   const prepare = (element: FaceElement, inGroup: boolean): { referenceType: 2 | 4 | 5 | 7 | 8 | 9; referenceIndex: number } => {
@@ -380,7 +382,7 @@ async function prepareFace(elements: FaceElement[], load: ImageLoader, compress:
       if (inGroup) throw new Error('Slots can\'t sit inside a group')
       if (element.band10History) {
         if (element.options?.length) throw new Error('The firmware supplies the history slot options')
-        editables.push(BAND10_HISTORY)
+        editables.push({ widgetId: STEP_HISTORY_ID, parameter: 0 })
         return { referenceType: 8, referenceIndex: editables.length - 1 }
       }
       if (!element.options?.length) throw new Error('A slot needs at least one option')
@@ -815,7 +817,10 @@ function makeFaceData(face: PreparedFace, propertyStart: number, resources: Reso
       writeU32LE(output, propertyOffset, editable.length)
       editable.forEach((option, i) => ref(propertyOffset + 4 + i * 4, option, 9))
     } else {
-      output.set(editable, propertyOffset)
+      // The option count and unused bytes stay zero in the newly allocated buffer.
+      writeU16LE(output, propertyOffset + 2, SYSTEM_SLOT_TYPE << 4)
+      writeU16LE(output, propertyOffset + 4, editable.widgetId)
+      writeU32LE(output, propertyOffset + 8, editable.parameter)
     }
     propertyOffset += editablePropertySize(editable)
   }
